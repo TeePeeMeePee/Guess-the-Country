@@ -30,13 +30,18 @@ export class Game {
     this.status = 'idle';   // 'idle' | 'playing' | 'won' | 'gave-up'
   }
 
-  /** Picks a new secret country and clears the guesses. */
-  start({ includeSmall = true } = {}) {
+  /** Chooses a random secret country (never the same as the current one). */
+  pickTarget({ includeSmall = true } = {}) {
     const pool = this.countries.filter(c => c.sovereign && (includeSmall || c.areaKm2 >= SMALL_COUNTRY_KM2));
     let pick;
     do { pick = pool[Math.floor(this.random() * pool.length)].index; }
     while (pool.length > 1 && pick === this.target);
-    this.target = pick;
+    return pick;
+  }
+
+  /** Starts a round with a random country, or with `target` (e.g. one chosen by the other player). */
+  start({ includeSmall = true, target = null } = {}) {
+    this.target = target ?? this.pickTarget({ includeSmall });
     this.guesses = [];
     this.status = 'playing';
   }

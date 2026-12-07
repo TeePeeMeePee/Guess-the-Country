@@ -6,7 +6,7 @@ const nf = new Intl.NumberFormat('en-US');
 
 export const formatKm = km => nf.format(km >= 100 ? Math.round(km / 10) * 10 : Math.round(km)) + ' km';
 export const guessLabel = g => (g.correct ? 'found!' : g.neighbour ? 'neighbour' : formatKm(g.distanceKm));
-const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+export const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 'es'}`;   // guess -> guesses
 
 /**
@@ -88,15 +88,24 @@ export function createUI(h) {
       $('bestName').textContent = best ? countries[best.index].name : 'No guesses yet';
     },
 
+    /** Solo result box. */
     showResult({ won, guesses, answer }) {
+      this.showResultMessage(won
+        ? `Found it! The secret country was <b>${escapeHtml(answer)}</b>. It took you ${plural(guesses, 'guess')}.`
+        : `You gave up after ${plural(guesses, 'guess')}. The secret country was <b>${escapeHtml(answer)}</b>.`, won);
+    },
+
+    /** Result box with your own text. `html` must already be escaped (use escapeHtml). */
+    showResultMessage(html, good) {
       const box = $('win');
       box.hidden = false;
-      box.className = 'win ' + (won ? 'ok' : 'lost');
-      $('winText').innerHTML = won
-        ? `Found it! The secret country was <b>${escapeHtml(answer)}</b>. It took you ${plural(guesses, 'guess')}.`
-        : `You gave up after ${plural(guesses, 'guess')}. The secret country was <b>${escapeHtml(answer)}</b>.`;
+      box.className = 'win ' + (good ? 'ok' : 'lost');
+      $('winText').innerHTML = html;
       $('again').focus({ preventScroll: true });
     },
+
+    setAgainLabel(text) { $('again').textContent = text; $('again').disabled = false; },
+    setAgainDisabled(disabled) { $('again').disabled = disabled; },
 
     renderStats({ played, won, tries }) {
       $('sPlayed').textContent = played;

@@ -31,6 +31,38 @@
   </section>
 
   <aside class="panel">
+    <section class="vs" id="vs" aria-label="Play against a friend">
+      <div id="vs-menu">
+        <button type="button" class="btn vs-open" id="vsOpen" disabled>Play against a friend online</button>
+      </div>
+      <div id="vs-setup" hidden>
+        <h2>Play against a friend</h2>
+        <label class="vs-field">Your name <input id="vsName" type="text" maxlength="20" placeholder="Player" autocomplete="nickname"></label>
+        <button type="button" class="btn primary" id="vsHost">Create a game</button>
+        <form class="vs-join" id="vsJoinForm" autocomplete="off">
+          <label class="vs-field">Or join with a code <input id="vsCode" type="text" maxlength="5" placeholder="ABCDE" autocapitalize="characters" spellcheck="false"></label>
+          <button type="submit" class="btn">Join</button>
+        </form>
+        <button type="button" class="link" id="vsBack">Back to solo</button>
+      </div>
+      <div id="vs-busy" hidden>
+        <p>Connecting…</p>
+        <button type="button" class="link" id="vsCancel">Cancel</button>
+      </div>
+      <div id="vs-wait" hidden>
+        <p>Share this code with your friend:</p>
+        <div class="vs-code" id="vsCodeShow">-----</div>
+        <button type="button" class="btn" id="vsCopy">Copy invite link</button>
+        <p class="muted">Waiting for your opponent to join…</p>
+        <button type="button" class="link" id="vsCancelWait">Cancel</button>
+      </div>
+      <div id="vs-live" hidden>
+        <div class="vs-head"><span id="vsRound">Round 1</span><button type="button" class="link" id="vsLeave">Leave match</button></div>
+        <div class="vs-score"><span id="vsMeName">You</span><strong class="big" id="vsScore">0 – 0</strong><span id="vsThemName">Opponent</span></div>
+        <p class="muted" id="vsOpp"></p>
+      </div>
+      <p class="msg" id="vsStatus" role="status" aria-live="polite"></p>
+    </section>
     <form id="form" autocomplete="off">
       <label class="q" for="guess">Which country is it?</label>
       <div class="row">
@@ -60,7 +92,7 @@
       <button type="button" class="btn" id="giveUp" disabled>Give up</button>
       <button type="button" class="btn" id="newGame" disabled>New game</button>
     </div>
-    <label class="toggle"><input type="checkbox" id="small" checked> Include small countries and island nations as the secret country</label>
+    <label class="toggle" id="smallLabel"><input type="checkbox" id="small" checked> Include small countries and island nations as the secret country</label>
   </aside>
 </main>
 

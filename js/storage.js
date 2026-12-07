@@ -21,3 +21,6 @@ export function recordGame(stats, { won, guesses }) {
 
 export const loadIncludeSmall = () => read(STORAGE_KEYS.includeSmall, true);
 export const saveIncludeSmall = value => write(STORAGE_KEYS.includeSmall, value);
+
+export const loadPlayerName = () => read(STORAGE_KEYS.playerName, '');
+export const savePlayerName = value => write(STORAGE_KEYS.playerName, value);

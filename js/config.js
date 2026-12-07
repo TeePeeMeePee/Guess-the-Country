@@ -33,4 +33,4 @@ export const GLOBE = {
   tinyMarkerPx: 6            // countries smaller than this on screen get a ring marker
 };
 
-export const STORAGE_KEYS = { stats: 'rhl-stats', includeSmall: 'rhl-small' };
+export const STORAGE_KEYS = { stats: 'rhl-stats', includeSmall: 'rhl-small', playerName: 'rhl-name' };
