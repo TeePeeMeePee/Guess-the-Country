@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guess the Country</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&family=Unbounded:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>Guess the Country</h1>
+    <p>A secret country has been picked. Type a country and watch its colour: the redder it turns, the closer you are. Drag to spin the globe, scroll or pinch to zoom.</p>
+  </div>
+  <div class="stats" aria-label="Your statistics">
+    <div><b id="sPlayed">0</b>played</div>
+    <div><b id="sWon">0</b>found</div>
+    <div><b id="sAvg">–</b>avg. guesses</div>
+  </div>
+</header>
+
+<main class="game">
+  <section class="stage" id="stage" aria-label="Globe">
+    <canvas id="globe" role="img" aria-label="Rotatable globe with your guessed countries coloured in"></canvas>
+    <div class="loading" id="loading">Loading world map…</div>
+    <div class="tip" id="tip" hidden></div>
+    <div class="legend" aria-hidden="true"><span>far</span><i></i><span>close</span></div>
+    <div class="zoom"><button type="button" id="zIn" aria-label="Zoom in">+</button><button type="button" id="zOut" aria-label="Zoom out">−</button></div>
+  </section>
+
+  <aside class="panel">
+    <form id="form" autocomplete="off">
+      <label class="q" for="guess">Which country is it?</label>
+      <div class="row">
+        <div class="combo">
+          <input id="guess" type="text" placeholder="Type a country…" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sugg" spellcheck="false" autocapitalize="off" disabled>
+          <ul id="sugg" role="listbox" aria-label="Suggestions" hidden></ul>
+        </div>
+        <button class="go" id="go" type="submit" disabled>Guess</button>
+      </div>
+      <p class="msg" id="msg" role="status" aria-live="polite"></p>
+    </form>
+
+    <div class="win" id="win" hidden>
+      <p id="winText"></p>
+      <button type="button" class="btn primary" id="again">New game</button>
+    </div>
+
+    <div class="best">
+      <span class="sw" id="bestSw"></span>
+      <div><small>Closest guess</small><strong class="big" id="bestKm">–</strong><span id="bestName" class="muted">No guesses yet</span></div>
+    </div>
+
+    <h2>Your guesses <span id="count">0</span></h2>
+    <ol class="list" id="list"></ol>
+
+    <div class="actions">
+      <button type="button" class="btn" id="giveUp" disabled>Give up</button>
+      <button type="button" class="btn" id="newGame" disabled>New game</button>
+    </div>
+    <label class="toggle"><input type="checkbox" id="small" checked> Include small countries and island nations as the secret country</label>
+  </aside>
+</main>
+
+<!-- Libraries (globals: d3, topojson). The game code itself starts in js/main.js. -->
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
