@@ -36,6 +36,12 @@ export const GLOBE = {
 // "Name them all" colours: named countries, missed ones (after giving up) and the "show missing" dots.
 export const ALL_MODE = { found: '#1fb57f', missed: '#e4572e', dot: '#e4572e' };
 
+// Header colour of each continent column in "Name them all".
+export const CONTINENT_COLORS = {
+  Europe: '#0000cc', Asia: '#cc0000', Africa: '#990099',
+  'North America': '#ff9900', 'South America': '#009900', Oceania: '#0e7490'
+};
+
 // Typing an exact country name accepts it without Enter. If that name is also the start of another
 // country (Niger -> Nigeria), it waits this long for more typing first.
 export const AMBIGUOUS_NAME_DELAY_MS = 650;

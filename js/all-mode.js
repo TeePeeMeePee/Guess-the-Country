@@ -4,6 +4,7 @@
 import { AllCountriesGame } from './all-game.js';
 import { $, escapeHtml, formatTime, message, renderStats, plural } from './ui.js';
 import { loadAllBest, recordAllRun } from './storage.js';
+import { CONTINENT_COLORS } from './config.js';
 
 const slug = name => name.toLowerCase().replace(/[^a-z]+/g, '-');
 
@@ -14,12 +15,12 @@ export function createAllMode({ countries, globe, input }) {
   // Build the continent blocks once; render() only fills them.
   const groups = game.byContinent();
   $('contProgress').innerHTML = groups.map(g => `
-    <li><button type="button" data-c="${slug(g.name)}">
+    <li><button type="button" data-c="${slug(g.name)}" style="--c:${CONTINENT_COLORS[g.name] || '#14213d'}">
       <span class="cp-name">${escapeHtml(g.name)}</span><span class="cp-num" id="cpn-${slug(g.name)}"></span>
       <span class="cp-bar"><i id="cpb-${slug(g.name)}"></i></span>
     </button></li>`).join('');
   $('contLists').innerHTML = groups.map(g => `
-    <section class="cont" id="cont-${slug(g.name)}">
+    <section class="cont" id="cont-${slug(g.name)}" style="--c:${CONTINENT_COLORS[g.name] || '#14213d'}">
       <h3>${escapeHtml(g.name)} <span id="cn-${slug(g.name)}"></span></h3>
       <ol class="names" id="cl-${slug(g.name)}"></ol>
     </section>`).join('');
