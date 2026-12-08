@@ -1,27 +1,33 @@
-// The "Play against a friend" box in the side panel.
+// The "Play a friend online" box at the top of the panel (Find the country mode).
 import { cleanCode, CODE_LENGTH } from './multiplayer.js';
-import { formatKm } from './ui.js';
+import { $, formatKm } from './ui.js';
 import { loadPlayerName, savePlayerName } from './storage.js';
 
-const $ = id => document.getElementById(id);
+const VIEWS = ['setup', 'busy', 'wait', 'live'];
 
 /**
  * @param {Object} h
  * @param {(name: string) => void} h.onHost
  * @param {(code: string, name: string) => void} h.onJoin
- * @param {() => void} h.onLeave   cancel waiting or leave a match
+ * @param {() => void} h.onLeave                 cancel waiting or leave a match
+ * @param {(text: string, kind: string) => void} h.onNotice   message for the main message line
  */
 export function createVersusUI(h) {
   const box = $('vs'), nameInput = $('vsName'), codeInput = $('vsCode');
   nameInput.value = loadPlayerName();
-  let inviteLink = '', lastProgress = null;
+  let view = 'menu', hidden = false, inviteLink = '', lastProgress = null;
 
   const name = () => { const n = nameInput.value.trim().slice(0, 20); savePlayerName(n); return n || 'Player'; };
-  const show = view => { for (const v of ['menu', 'setup', 'busy', 'wait', 'live']) $('vs-' + v).hidden = v !== view; box.dataset.view = view; };
   const status = (text, kind = '') => { const s = $('vsStatus'); s.textContent = text; s.className = 'msg ' + kind; };
+  function show(v) {
+    view = v;
+    box.hidden = hidden || v === 'menu';
+    for (const x of VIEWS) $('vs-' + x).hidden = x !== v;
+    $('vsOpen').hidden = v !== 'menu';
+  }
 
   $('vsOpen').onclick = () => { show('setup'); status(''); nameInput.focus(); };
-  $('vsBack').onclick = () => { show('menu'); status(''); };
+  $('vsBack').onclick = () => show('menu');
   $('vsHost').onclick = () => { status(''); h.onHost(name()); };
   codeInput.addEventListener('input', () => { codeInput.value = cleanCode(codeInput.value); });
   $('vsJoinForm').addEventListener('submit', e => {
@@ -36,15 +42,15 @@ export function createVersusUI(h) {
     catch (e) { status(`Copy this link: ${inviteLink}`); }
   };
 
-  return {
-    setEnabled(enabled) { $('vsOpen').disabled = !enabled; },
+  const api = {
+    /** Hide the whole box (other game mode) or bring it back. */
+    setHidden(value) { hidden = value; show(view); },
 
-    /** Start a join straight from an invite link. */
-    prefillCode(code) { codeInput.value = cleanCode(code); show('setup'); },
+    /** Open the join form with a code from an invite link. */
+    prefillCode(code) { codeInput.value = cleanCode(code); show('setup'); status('You were invited to a match. Enter your name and press Join.', 'good'); },
 
-    /** Reflects the match state from versus.js (null = solo). */
+    /** Reflects the match state from versus.js (null = not online). */
     setState(s) {
-      document.body.classList.toggle('versus', !!s && s.phase === 'live');
       if (!s) { show('menu'); return; }
       if (s.phase === 'connecting') { show('busy'); return; }
       if (s.phase === 'waiting') {
@@ -57,8 +63,8 @@ export function createVersusUI(h) {
       $('vsMeName').textContent = s.me;
       $('vsThemName').textContent = s.opponent;
       $('vsScore').textContent = `${s.score.me} – ${s.score.them}`;
-      $('vsRound').textContent = s.round ? `Round ${s.round}` : 'Starting…';
-      this.setOpponentProgress(lastProgress, s.opponent);
+      $('vsRound').textContent = s.round ? `Online match · round ${s.round}` : 'Online match';
+      api.setOpponentProgress(lastProgress, s.opponent);
       if (s.waitingForRematch) status(`Waiting for ${s.opponent} to start the next round…`);
       else if (!s.decided) status('');
     },
@@ -70,7 +76,9 @@ export function createVersusUI(h) {
         : `${opponent}: ${p.guesses} ${p.guesses === 1 ? 'guess' : 'guesses'}, closest ${p.neighbour ? 'is a neighbour' : formatKm(p.bestKm)}`;
     },
 
-    status,
-    showMenu(message, kind) { show('menu'); status(message || '', kind); }
+    /** Back to "not online", with an optional notice (e.g. "Ana left the match."). */
+    showMenu(text, kind) { show('menu'); if (text) h.onNotice(text, kind); }
   };
+  show('menu');
+  return api;
 }

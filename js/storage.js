@@ -24,3 +24,19 @@ export const saveIncludeSmall = value => write(STORAGE_KEYS.includeSmall, value)
 
 export const loadPlayerName = () => read(STORAGE_KEYS.playerName, '');
 export const savePlayerName = value => write(STORAGE_KEYS.playerName, value);
+
+/** "Name them all" records: most countries named, completed runs and the fastest complete run. */
+export const loadAllBest = () => ({ bestCount: 0, completed: 0, bestTimeMs: null, ...read(STORAGE_KEYS.allBest, {}) });
+
+export function recordAllRun(best, { count, complete, timeMs }) {
+  const next = { ...best, bestCount: Math.max(best.bestCount, count) };
+  if (complete) {
+    next.completed += 1;
+    next.bestTimeMs = best.bestTimeMs == null ? timeMs : Math.min(best.bestTimeMs, timeMs);
+  }
+  write(STORAGE_KEYS.allBest, next);
+  return next;
+}
+
+export const loadMode = () => read(STORAGE_KEYS.mode, 'find');
+export const saveMode = mode => write(STORAGE_KEYS.mode, mode);

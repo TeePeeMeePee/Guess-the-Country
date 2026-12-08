@@ -33,5 +33,12 @@ export const GLOBE = {
   tinyMarkerPx: 6            // countries smaller than this on screen get a ring marker
 };
 
-export const STORAGE_KEYS = { stats: 'rhl-stats', includeSmall: 'rhl-small', playerName: 'rhl-name' };
+// "Name them all" colours: named countries, missed ones (after giving up) and the "show missing" dots.
+export const ALL_MODE = { found: '#1fb57f', missed: '#e4572e', dot: '#e4572e' };
+
+// Typing an exact country name accepts it without Enter. If that name is also the start of another
+// country (Niger -> Nigeria), it waits this long for more typing first.
+export const AMBIGUOUS_NAME_DELAY_MS = 650;
+
+export const STORAGE_KEYS = { stats: 'rhl-stats', includeSmall: 'rhl-small', playerName: 'rhl-name', allBest: 'rhl-all-best', mode: 'rhl-mode' };
 

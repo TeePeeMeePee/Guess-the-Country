@@ -1,8 +1,12 @@
 // Turns map features into country objects (names, aliases, shape) and handles name search.
-import { ISO_NUMERIC, SOVEREIGN, NAME_OVERRIDES, ALIASES, CUSTOM_NAMES } from './data/countries-data.js';
+import { ISO_NUMERIC, SOVEREIGN, NAME_OVERRIDES, ALIASES, CUSTOM_NAMES, CONTINENTS } from './data/countries-data.js';
 import { toUnitVectors, anchorOf, areaKm2 } from './geo.js';
 
 const ISO_MAP = Object.fromEntries(ISO_NUMERIC.match(/.{5}/g).map(s => [s.slice(0, 3), s.slice(3)]));
+
+export const CONTINENT_NAMES = Object.keys(CONTINENTS);
+const CONTINENT_OF = {};
+for (const [name, codes] of Object.entries(CONTINENTS)) for (const code of codes.split(' ')) CONTINENT_OF[code] = name;
 
 /** Lowercase, strip accents and punctuation: "Côte d’Ivoire" -> "cote d ivoire". */
 export const normalize = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
@@ -23,6 +27,7 @@ const regionName = (dn, code) => { try { return dn ? dn.of(code) : undefined; } 
  * @property {string|null} code  ISO 3166 alpha-2 code
  * @property {string[]} keys     normalized names and aliases; keys[0] is the display name
  * @property {boolean} sovereign can be the secret country
+ * @property {string|null} continent  only for sovereign states
  * @property {number} areaKm2
  * @property {[number, number]} anchor  [lon, lat] to centre the globe on
  * @property {Object} shape      unit vectors used for distances (see geo.js)
@@ -51,6 +56,7 @@ export function buildCountries(features) {
       index, feature, name, code,
       keys: [...new Set(names.filter(Boolean).map(normalize))].filter(Boolean),
       sovereign: SOVEREIGN.has(code),
+      continent: CONTINENT_OF[code] || null,
       areaKm2: areaKm2(feature),
       anchor: anchorOf(feature),
       shape: toUnitVectors(feature)

@@ -8,39 +8,44 @@
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&family=Unbounded:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
+<body data-mode="find">
+
 <header class="top">
-  <div>
+  <div class="intro">
     <h1>Guess the Country</h1>
-    <p>A secret country has been picked. Type a country and watch its colour: the redder it turns, the closer you are. Drag to spin the globe, scroll or pinch to zoom.</p>
+    <p id="modeIntro">Loading…</p>
   </div>
-  <div class="stats" aria-label="Your statistics">
-    <div><b id="sPlayed">0</b>played</div>
-    <div><b id="sWon">0</b>found</div>
-    <div><b id="sAvg">–</b>avg. guesses</div>
-  </div>
+  <div class="stats" id="stats" aria-label="Your statistics"></div>
 </header>
 
+<nav class="modes" aria-label="Game mode">
+  <div class="tabs" id="modeTabs" role="tablist">
+    <button type="button" role="tab" id="tabFind" data-mode="find" aria-selected="true" disabled>Find the country</button>
+    <button type="button" role="tab" id="tabAll" data-mode="all" aria-selected="false" disabled title="Not available during an online match">Name them all</button>
+  </div>
+  <p class="hint">Drag to spin the globe · scroll or pinch to zoom</p>
+</nav>
+
 <main class="game">
+  <!-- The globe -->
   <section class="stage" id="stage" aria-label="Globe">
-    <canvas id="globe" role="img" aria-label="Rotatable globe with your guessed countries coloured in"></canvas>
+    <canvas id="globe" role="img" aria-label="Rotatable globe with your countries coloured in"></canvas>
     <div class="loading" id="loading">Loading world map…</div>
     <div class="tip" id="tip" hidden></div>
-    <div class="legend" aria-hidden="true"><span>far</span><i></i><span>close</span></div>
+    <div class="legend" id="legend" aria-hidden="true"><span>far</span><i></i><span>close</span></div>
     <div class="zoom"><button type="button" id="zIn" aria-label="Zoom in">+</button><button type="button" id="zOut" aria-label="Zoom out">−</button></div>
   </section>
 
   <aside class="panel">
-    <section class="vs" id="vs" aria-label="Play against a friend">
-      <div id="vs-menu">
-        <button type="button" class="btn vs-open" id="vsOpen" disabled>Play against a friend online</button>
-      </div>
+    <!-- Online match (Find the country only) -->
+    <section class="vs" id="vs" aria-label="Play a friend online" hidden>
       <div id="vs-setup" hidden>
-        <h2>Play against a friend</h2>
-        <label class="vs-field">Your name <input id="vsName" type="text" maxlength="20" placeholder="Player" autocomplete="nickname"></label>
-        <button type="button" class="btn primary" id="vsHost">Create a game</button>
+        <h2>Play a friend online</h2>
+        <p class="muted">You both get the same secret country. First to find it wins the round.</p>
+        <label class="field">Your name <input id="vsName" type="text" maxlength="20" placeholder="Player" autocomplete="nickname"></label>
+        <button type="button" class="btn primary wide" id="vsHost">Create a game</button>
         <form class="vs-join" id="vsJoinForm" autocomplete="off">
-          <label class="vs-field">Or join with a code <input id="vsCode" type="text" maxlength="5" placeholder="ABCDE" autocapitalize="characters" spellcheck="false"></label>
+          <label class="field">Or join with a code <input id="vsCode" type="text" maxlength="5" placeholder="ABCDE" autocapitalize="characters" spellcheck="false"></label>
           <button type="submit" class="btn">Join</button>
         </form>
         <button type="button" class="link" id="vsBack">Back to solo</button>
@@ -57,44 +62,79 @@
         <button type="button" class="link" id="vsCancelWait">Cancel</button>
       </div>
       <div id="vs-live" hidden>
-        <div class="vs-head"><span id="vsRound">Round 1</span><button type="button" class="link" id="vsLeave">Leave match</button></div>
+        <div class="vs-head"><span id="vsRound">Online match</span><button type="button" class="link" id="vsLeave">Leave match</button></div>
         <div class="vs-score"><span id="vsMeName">You</span><strong class="big" id="vsScore">0 – 0</strong><span id="vsThemName">Opponent</span></div>
         <p class="muted" id="vsOpp"></p>
       </div>
       <p class="msg" id="vsStatus" role="status" aria-live="polite"></p>
     </section>
-    <form id="form" autocomplete="off">
-      <label class="q" for="guess">Which country is it?</label>
+
+    <!-- "Name them all": score and clock above the input -->
+    <div class="all-score" id="all-score">
+      <div class="score"><strong class="big" id="allCount">0</strong><span>of <span id="allTotal">196</span> countries</span></div>
+      <div class="timer big" id="allTimer" aria-label="Time">0:00</div>
+      <div class="bar" aria-hidden="true"><i id="allBar"></i></div>
+    </div>
+
+    <!-- The input, shared by both modes -->
+    <form id="form" class="ask" autocomplete="off">
+      <label class="q" for="guess" id="askLabel">Which country is it?</label>
       <div class="row">
         <div class="combo">
-          <input id="guess" type="text" placeholder="Type a country…" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sugg" spellcheck="false" autocapitalize="off" disabled>
+          <input id="guess" type="text" placeholder="Type a country…" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sugg" spellcheck="false" autocapitalize="off" autocorrect="off" disabled>
           <ul id="sugg" role="listbox" aria-label="Suggestions" hidden></ul>
         </div>
-        <button class="go" id="go" type="submit" disabled>Guess</button>
+        <button class="btn primary go" id="go" type="submit" disabled>Guess</button>
       </div>
       <p class="msg" id="msg" role="status" aria-live="polite"></p>
     </form>
 
-    <div class="win" id="win" hidden>
-      <p id="winText"></p>
-      <button type="button" class="btn primary" id="again">New game</button>
+    <!-- "Find the country" -->
+    <div id="find-panel" hidden>
+      <div class="result" id="win" hidden>
+        <p id="winText"></p>
+        <button type="button" class="btn primary" id="again">New game</button>
+      </div>
+      <div class="best">
+        <span class="sw" id="bestSw"></span>
+        <div><small>Closest guess</small><strong class="big" id="bestKm">–</strong><span id="bestName">No guesses yet</span></div>
+      </div>
+      <h2 class="sub">Your guesses <span id="count">0</span></h2>
+      <ol class="list" id="list"></ol>
+      <div class="foot">
+        <div class="actions">
+          <button type="button" class="btn" id="giveUp" disabled>Give up</button>
+          <button type="button" class="btn" id="newGame">New game</button>
+          <button type="button" class="btn ghost" id="vsOpen">Play a friend online</button>
+        </div>
+        <label class="toggle" id="smallLabel"><input type="checkbox" id="small" checked> Small countries can be the secret country</label>
+      </div>
     </div>
 
-    <div class="best">
-      <span class="sw" id="bestSw"></span>
-      <div><small>Closest guess</small><strong class="big" id="bestKm">–</strong><span id="bestName" class="muted">No guesses yet</span></div>
+    <!-- "Name them all" -->
+    <div id="all-panel" hidden>
+      <div class="result" id="allResult" hidden>
+        <p id="allResultText"></p>
+        <button type="button" class="btn primary" id="allAgain">Play again</button>
+      </div>
+      <h2 class="sub">By continent</h2>
+      <ul class="cont-progress" id="contProgress"></ul>
+      <div class="foot">
+        <div class="actions">
+          <button type="button" class="btn" id="dotsBtn" aria-pressed="false">Show missing</button>
+          <button type="button" class="btn" id="allGiveUp" disabled>Give up</button>
+          <button type="button" class="btn" id="allRestart">Restart</button>
+        </div>
+      </div>
     </div>
-
-    <h2>Your guesses <span id="count">0</span></h2>
-    <ol class="list" id="list"></ol>
-
-    <div class="actions">
-      <button type="button" class="btn" id="giveUp" disabled>Give up</button>
-      <button type="button" class="btn" id="newGame" disabled>New game</button>
-    </div>
-    <label class="toggle" id="smallLabel"><input type="checkbox" id="small" checked> Include small countries and island nations as the secret country</label>
   </aside>
 </main>
+
+<!-- "Name them all": every continent with the countries named so far, alphabetically -->
+<section class="continents" id="continents" aria-label="Countries by continent" hidden>
+  <h2>Countries by continent</h2>
+  <div class="cont-grid" id="contLists"></div>
+</section>
 
 <!-- Libraries (globals: d3, topojson). The game code itself starts in js/main.js. -->
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>

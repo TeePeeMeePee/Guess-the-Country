@@ -1,7 +1,7 @@
 // The rotatable 3D globe: drawing on a canvas, drag/pinch/wheel controls, spinning and fly-to.
 // It knows nothing about the game: it asks `getMarks()` which countries to colour.
 // Uses the global `d3`.
-import { GLOBE, EARTH_RADIUS_KM } from './config.js';
+import { GLOBE, EARTH_RADIUS_KM, ALL_MODE } from './config.js';
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -11,15 +11,17 @@ export class Globe {
    * @param {Object} opts
    * @param {() => Array<[number, string]>} opts.getMarks  [countryIndex, colour] pairs to paint
    * @param {() => number|null} opts.getHighlight          country index to outline, or null
+   * @param {() => Array<[number, number]>} [opts.getDots]  [lon, lat] points to mark with a dot
    * @param {(index: number|null, x: number, y: number) => void} [opts.onPoint]
    *        called when the mouse hovers (or a finger taps) a painted country, or nothing (null)
    */
-  constructor(canvas, { getMarks, getHighlight, onPoint = () => {} }) {
+  constructor(canvas, { getMarks, getHighlight, getDots = () => [], onPoint = () => {} }) {
     this.canvas = canvas;
     this.box = canvas.parentElement;
     this.ctx = canvas.getContext('2d');
     this.getMarks = getMarks;
     this.getHighlight = getHighlight;
+    this.getDots = getDots;
     this.onPoint = onPoint;
 
     this.countries = [];
@@ -101,6 +103,13 @@ export class Globe {
         const [x, y] = this.projection(this.countries[i].anchor);
         ctx.beginPath(); ctx.arc(x, y, 10, 0, 2 * Math.PI); ctx.lineWidth = 2.5; ctx.strokeStyle = color; ctx.stroke();
         ctx.beginPath(); ctx.arc(x, y, 3.5, 0, 2 * Math.PI); ctx.fillStyle = color; ctx.fill();
+      }
+      // Dots ("show missing" in Name them all).
+      ctx.fillStyle = ALL_MODE.dot; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5;
+      for (const lonLat of this.getDots()) {
+        if (!this.isFacing(lonLat)) continue;
+        const [x, y] = this.projection(lonLat);
+        ctx.beginPath(); ctx.arc(x, y, 4, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
       }
     }
 

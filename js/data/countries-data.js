@@ -12,10 +12,10 @@ export const NAME_OVERRIDES = { HK: 'Hong Kong', MO: 'Macao', PS: 'Palestine', U
 // Extra names a player may type (lowercase, no accents, words separated by spaces).
 export const ALIASES = {
   US: 'usa|us|america|united states of america', GB: 'uk|england|great britain|britain|scotland|wales',
-  NL: 'holland', AE: 'uae|emirates', CZ: 'czech republic', KR: 'korea', MM: 'burma', SZ: 'swaziland',
+  NL: 'holland', AE: 'uae|emirates', CZ: 'czech republic', MM: 'burma', SZ: 'swaziland',
   MK: 'macedonia', TL: 'east timor', BY: 'belorussia', VA: 'vatican|holy see', EH: 'western sahara', PS: 'palestinian territories',
   CD: 'drc|democratic republic of the congo|congo kinshasa|zaire', CG: 'congo brazzaville', BA: 'bosnia',
-  CI: 'ivory coast|cote d ivoire', CV: 'cape verde', TR: 'turkey|turkiye', CF: 'car', FM: 'micronesia', RU: 'russian federation'
+  CI: 'ivory coast|cote d ivoire', CV: 'cape verde', TR: 'turkey|turkiye', FM: 'micronesia', RU: 'russian federation'
 };
 
 // Map features without an ISO code: English map name -> [display name, 'alias|alias'].
@@ -23,4 +23,15 @@ export const CUSTOM_NAMES = {
   'Somaliland': ['Somaliland', ''], 'N. Cyprus': ['Northern Cyprus', 'turkish cyprus'],
   'Indian Ocean Ter.': ['Christmas Island and Cocos Islands', 'christmas island|cocos islands|cocos keeling islands'],
   'Siachen Glacier': ['Siachen Glacier', ''], 'Ashmore and Cartier Is.': ['Ashmore and Cartier Islands', '']
+};
+
+// Continent of every sovereign state (Transcontinental countries: Russia, Cyprus -> Europe; Turkey,
+// Georgia, Armenia, Azerbaijan, Kazakhstan -> Asia; Central America and the Caribbean -> North America).
+export const CONTINENTS = {
+  Africa: 'DZ AO BJ BW BF BI CV CM CF TD KM CG CD CI DJ EG GQ ER SZ ET GA GM GH GN GW KE LS LR LY MG MW ML MR MU MA MZ NA NE NG RW ST SN SC SL SO ZA SS SD TZ TG TN UG ZM ZW',
+  Asia: 'AF AM AZ BH BD BT BN KH CN GE IN ID IR IQ IL JP JO KZ KW KG LA LB MY MV MN MM NP KP OM PK PS PH QA SA SG KR LK SY TW TJ TH TL TR TM AE UZ VN YE',
+  Europe: 'AL AD AT BY BE BA BG HR CY CZ DK EE FI FR DE GR HU IS IE IT XK LV LI LT LU MT MD MC ME NL MK NO PL PT RO RU SM RS SK SI ES SE CH UA GB VA',
+  'North America': 'AG BS BB BZ CA CR CU DM DO SV GD GT HT HN JM MX NI PA KN LC VC TT US',
+  'South America': 'AR BO BR CL CO EC GY PY PE SR UY VE',
+  Oceania: 'AU FJ KI MH FM NR NZ PW PG WS SB TO TV VU'
 };
