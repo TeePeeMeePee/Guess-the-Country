@@ -42,9 +42,5 @@ export const CONTINENT_COLORS = {
   'North America': '#ff9900', 'South America': '#009900', Oceania: '#0e7490'
 };
 
-// Typing an exact country name accepts it without Enter. If that name is also the start of another
-// country (Niger -> Nigeria), it waits this long for more typing first.
-export const AMBIGUOUS_NAME_DELAY_MS = 650;
-
 export const STORAGE_KEYS = { stats: 'rhl-stats', includeSmall: 'rhl-small', playerName: 'rhl-name', allBest: 'rhl-all-best', mode: 'rhl-mode' };
 

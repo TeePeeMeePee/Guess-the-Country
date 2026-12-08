@@ -42,10 +42,7 @@ export function createAllMode({ countries, globe, input }) {
           ? g.missing.map(c => `<li class="missed"><button type="button" data-i="${c.index}">${escapeHtml(c.name)}</button></li>`).join('')
           : '<li class="slot" aria-hidden="true"></li>'.repeat(g.missing.length));
     }
-    const dots = $('dotsBtn');
-    dots.disabled = over;
-    dots.setAttribute('aria-pressed', String(showDots && !over));
-    dots.textContent = showDots && !over ? 'Hide missing' : 'Show missing';
+    $('dotsToggle').disabled = over;
     $('allGiveUp').disabled = over || game.status === 'ready';
     globe.requestDraw();
   }
@@ -67,7 +64,6 @@ export function createAllMode({ countries, globe, input }) {
     best = recordAllRun(best, { count: game.count, complete: game.status === 'won', timeMs: game.elapsedMs });
     showStats();
     input.setEnabled(false);
-    showDots = false;
     const time = formatTime(game.elapsedMs);
     $('allResultText').innerHTML = game.status === 'won'
       ? `Brilliant! You named all ${game.total} countries in <b>${time}</b>.`
@@ -80,7 +76,7 @@ export function createAllMode({ countries, globe, input }) {
 
   function restart() {
     game.start();
-    highlight = null; showDots = false;
+    highlight = null;
     $('allResult').hidden = true;
     input.setEnabled(true);
     input.focus();
@@ -91,7 +87,7 @@ export function createAllMode({ countries, globe, input }) {
   }
 
   // ---------- buttons ----------
-  $('dotsBtn').onclick = () => { showDots = !showDots; render(); };
+  $('dotsToggle').onchange = e => { showDots = e.target.checked; render(); };
   $('allGiveUp').onclick = () => { if (!game.isOver && game.status !== 'ready') { game.giveUp(); finish(); } };
   $('allRestart').onclick = restart;
   $('allAgain').onclick = restart;
