@@ -1,54 +1,78 @@
-// Peer-to-peer connection between two browsers, using PeerJS (WebRTC).
-// PeerJS's free public server only introduces the two players; after that the data goes
-// directly between the browsers. The library is loaded the first time someone plays online.
+// Connection between two players through a free public MQTT message server (broker).
+//
+// Both browsers open a normal secure WebSocket to the broker and exchange messages on topics
+// named after the room code. Because it is ordinary web traffic, it works on almost any network
+// (no direct connection between the players is needed). No account is required.
+//
+// Public brokers are open: anyone who knows a room code could read its messages. Fine for a game.
+//
+// Topics for room ABCDE (prefix guess-the-country/v1/ABCDE/):
+//   room      retained "room is open" marker from the host (cleared when the host leaves)
+//   to-host   guest -> host
+//   to-guest  host -> guest
+// Wrapped messages: {t:'join', id} {t:'welcome', id} {t:'full', id} {t:'msg', data} {t:'bye'}
 
-const PEERJS_URL = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
-const ROOM_PREFIX = 'guess-the-country-room-';
+const MQTT_URL = 'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js';
+
+// Tried in this order. The first character of the room code tells the guest which one the host uses.
+const BROKERS = [
+  'wss://broker.emqx.io:8084/mqtt',
+  'wss://broker.hivemq.com:8884/mqtt',
+  'wss://test.mosquitto.org:8081/mqtt'
+];
+
+const TOPIC_PREFIX = 'guess-the-country/v1/';
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';   // no 0/O or 1/I/L mix-ups
 export const CODE_LENGTH = 5;
-const CONNECT_TIMEOUT_MS = 20000;
+const CONNECT_TIMEOUT_MS = 8000;    // per broker
+const JOIN_TIMEOUT_MS = 6000;       // waiting for the host's answer
 
-// Servers that help two browsers find a route to each other. STUN finds your public address;
-// TURN relays the data when a direct route is blocked (PeerJS's own TURN servers are included).
-const PEER_OPTIONS = {
-  debug: 1,   // errors in the browser console; set to 3 for full logs when debugging
-  config: {
-    iceServers: [
-      { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
-      { urls: 'stun:global.stun.twilio.com:3478' },
-      { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' }
-    ]
-  }
-};
-
-export const makeCode = () => Array.from({ length: CODE_LENGTH }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
 export const cleanCode = text => String(text || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, CODE_LENGTH);
+const randomChar = () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)];
+const randomId = () => Math.random().toString(36).slice(2, 10);
 
-let peerLibrary = null;
-function loadPeerJS() {
-  if (window.Peer) return Promise.resolve(window.Peer);
-  if (!peerLibrary) {
-    peerLibrary = new Promise((resolve, reject) => {
+/** A code whose first character points at broker number b. */
+function makeCode(b) {
+  let first;
+  do { first = randomChar(); } while (CODE_CHARS.indexOf(first) % BROKERS.length !== b);
+  return first + Array.from({ length: CODE_LENGTH - 1 }, randomChar).join('');
+}
+const brokerOfCode = code => Math.max(0, CODE_CHARS.indexOf(code[0])) % BROKERS.length;
+
+let mqttLibrary = null;
+function loadMqtt() {
+  if (window.mqtt) return Promise.resolve(window.mqtt);
+  if (!mqttLibrary) {
+    mqttLibrary = new Promise((resolve, reject) => {
       const s = document.createElement('script');
-      s.src = PEERJS_URL;
-      s.onload = () => (window.Peer ? resolve(window.Peer) : reject(new Error('PeerJS did not load')));
-      s.onerror = () => { peerLibrary = null; reject(new Error('PeerJS did not load')); };
+      s.src = MQTT_URL;
+      s.onload = () => (window.mqtt ? resolve(window.mqtt) : reject(new Error('mqtt.js did not load')));
+      s.onerror = () => { mqttLibrary = null; reject(new Error('mqtt.js did not load')); };
       document.head.appendChild(s);
     });
   }
-  return peerLibrary;
+  return mqttLibrary;
 }
 
-function describeError(err) {
-  switch (err && err.type) {
-    case 'timeout': return 'Could not connect to your friend. Your networks may block direct connections: try again, or try another network (for example a phone hotspot).';
-    case 'peer-unavailable': return 'No game found with that code. Check the code and that your friend is still waiting.';
-    case 'browser-incompatible': return 'This browser does not support online play (WebRTC).';
-    case 'network': case 'server-error': case 'socket-error': case 'socket-closed':
-      return 'Could not reach the connection server. Check your internet connection and try again.';
-    default: return 'The connection failed' + (err && err.message ? `: ${err.message}` : '.');
-  }
+/** Connects to one broker, or rejects after the timeout. */
+function connectBroker(mqtt, url, will) {
+  return new Promise((resolve, reject) => {
+    const client = mqtt.connect(url, {
+      clientId: 'gtc-' + randomId(), clean: true, keepalive: 20,
+      connectTimeout: CONNECT_TIMEOUT_MS, reconnectPeriod: 0, will
+    });
+    const timer = setTimeout(() => { client.end(true); reject(new Error('timeout')); }, CONNECT_TIMEOUT_MS + 500);
+    client.once('connect', () => { clearTimeout(timer); resolve(client); });
+    client.once('error', err => { clearTimeout(timer); client.end(true); reject(err); });
+  });
 }
+
+const MESSAGES = {
+  server: 'Could not reach the game server. Check your internet connection and try again.',
+  notFound: 'No game found with that code. Check the code and that your friend is still waiting.',
+  full: 'That game already has two players.',
+  lost: 'The connection to the game server was lost.'
+};
 
 /**
  * One connection to one opponent.
@@ -57,83 +81,132 @@ function describeError(err) {
 export class Link {
   constructor(handlers) {
     this.h = handlers;
-    this.peer = null;
-    this.conn = null;
+    this.client = null;
+    this.id = randomId();
+    this.role = null;
+    this.base = '';
+    this.partner = null;     // the other player's id once connected
     this.closed = false;
-    this.connected = false;
+    this.onPageHide = () => this.close();
+    window.addEventListener('pagehide', this.onPageHide);
   }
 
   /** Creates a room and waits for an opponent. */
-  async host(attempt = 0) {
-    const Peer = await this.library();
-    if (!Peer) return;
-    const code = makeCode();
-    this.peer = new Peer(ROOM_PREFIX + code, PEER_OPTIONS);
-    this.peer.on('open', () => this.emit('onWaiting', code));
-    this.peer.on('connection', conn => {
-      if (this.conn && this.conn.open) { conn.on('open', () => conn.close()); return; }   // room is full
-      if (this.conn) { try { this.conn.close(); } catch (e) { /* stale attempt */ } }    // replace a join that never opened
-      this.attach(conn, false);
-    });
-    this.peer.on('error', err => {
-      if (err.type === 'unavailable-id' && attempt < 3) { this.peer.destroy(); this.host(attempt + 1); }   // code taken, try another
-      else this.fail(err);
-    });
+  async host() {
+    this.role = 'host';
+    for (let b = 0; b < BROKERS.length && !this.closed; b++) {
+      const code = makeCode(b);
+      this.base = TOPIC_PREFIX + code + '/';
+      // If the host disappears, the broker clears the room marker for us.
+      const will = { topic: this.base + 'room', payload: '', qos: 1, retain: true };
+      if (await this.connect(BROKERS[b], will)) {
+        await this.subscribe(this.base + 'to-host');
+        this.publish('room', { open: true, host: this.id }, true);
+        this.emit('onWaiting', code);
+        return;
+      }
+    }
+    this.fail(MESSAGES.server);
   }
 
   /** Joins the room with this code. */
-  async join(code) {
-    const Peer = await this.library();
-    if (!Peer) return;
-    this.peer = new Peer(PEER_OPTIONS);
-    this.peer.on('open', () => this.attach(this.peer.connect(ROOM_PREFIX + cleanCode(code), { serialization: 'json' }), true));
-    this.peer.on('error', err => this.fail(err));
+  async join(rawCode) {
+    this.role = 'guest';
+    const code = cleanCode(rawCode);
+    this.base = TOPIC_PREFIX + code + '/';
+    const will = { topic: this.base + 'to-host', payload: JSON.stringify({ t: 'bye', id: this.id }), qos: 1, retain: false };
+    if (!(await this.connect(BROKERS[brokerOfCode(code)], will))) return this.fail(MESSAGES.server);
+    await this.subscribe(this.base + 'to-guest');
+    await this.subscribe(this.base + 'room');
+    this.publish('to-host', { t: 'join', id: this.id });
+    setTimeout(() => { if (!this.partner && !this.closed) this.fail(MESSAGES.notFound); }, JOIN_TIMEOUT_MS);
   }
 
-  async library() {
-    try { return await loadPeerJS(); }
-    catch (e) { this.fail({ type: 'network' }); return null; }
+  async connect(url, will) {
+    try {
+      const mqtt = await loadMqtt();
+      if (this.closed) return false;
+      this.client = await connectBroker(mqtt, url, will);
+    } catch (e) {
+      console.warn('Game server not reachable:', url, e && e.message);
+      return false;
+    }
+    if (this.closed) { this.client.end(true); return false; }
+    this.client.on('message', (topic, payload) => this.receive(topic, payload));
+    this.client.on('close', () => { if (!this.closed) this.fail(MESSAGES.lost); });
+    return true;
   }
 
-  /** `joining` = this side started the connection: give up if it does not open in time. */
-  attach(conn, joining) {
-    this.conn = conn;
-    const timer = joining ? setTimeout(() => { if (this.conn === conn && !conn.open) this.fail({ type: 'timeout' }); }, CONNECT_TIMEOUT_MS) : 0;
-    conn.on('open', () => { clearTimeout(timer); if (this.conn === conn) this.emit('onConnected'); });
-    conn.on('data', data => { if (this.conn === conn) this.emit('onMessage', data); });
-    conn.on('close', () => {
-      clearTimeout(timer);
-      if (this.conn !== conn || this.closed) return;
-      if (joining || this.connected) { this.close(); this.h.onClosed(); }
-      else this.conn = null;   // host: a join that never opened; keep waiting for the next one
-    });
-    conn.on('error', err => { if (this.conn === conn) this.fail(err); });
-    conn.on('open', () => { this.connected = true; });
-    // Report a blocked route straight away instead of waiting for the timeout.
-    const pc = conn.peerConnection;
-    if (pc && joining) pc.addEventListener('iceconnectionstatechange', () => {
-      if (pc.iceConnectionState === 'failed' && this.conn === conn && !conn.open) this.fail({ type: 'timeout' });
-    });
+  subscribe(topic) {
+    return new Promise(resolve => this.client.subscribe(topic, { qos: 1 }, () => resolve()));
   }
 
-  send(message) {
-    if (this.conn && this.conn.open) this.conn.send(message);
+  publish(sub, message, retain = false) {
+    if (this.client && this.client.connected) this.client.publish(this.base + sub, JSON.stringify(message), { qos: 1, retain });
   }
 
-  fail(err) {
+  receive(topic, payload) {
     if (this.closed) return;
-    this.close();
-    this.h.onError(describeError(err));
+    const text = payload.toString();
+    if (topic.endsWith('/room')) {
+      // Guest: the room marker was cleared, so the host is gone.
+      if (!text && this.role === 'guest' && this.partner) this.closeWith('onClosed');
+      return;
+    }
+    let m; try { m = JSON.parse(text); } catch (e) { return; }
+    if (!m || typeof m !== 'object') return;
+
+    if (this.role === 'host') {
+      if (m.t === 'join') {
+        if (this.partner && this.partner !== m.id) { this.publish('to-guest', { t: 'full', id: m.id }); return; }
+        const isNew = !this.partner;
+        this.partner = m.id;
+        this.publish('to-guest', { t: 'welcome', id: m.id });
+        this.publish('room', { open: false, host: this.id }, true);   // room is now full
+        if (isNew) this.emit('onConnected');
+      } else if (m.t === 'bye' && m.id === this.partner) this.closeWith('onClosed');
+      else if (m.t === 'msg' && m.from === this.partner) this.emit('onMessage', m.data);
+    } else {
+      if (m.t === 'welcome' && m.id === this.id && !this.partner) { this.partner = 'host'; this.emit('onConnected'); }
+      else if (m.t === 'full' && m.id === this.id && !this.partner) this.fail(MESSAGES.full);
+      else if (m.t === 'bye' && this.partner) this.closeWith('onClosed');
+      else if (m.t === 'msg' && m.to === this.id) this.emit('onMessage', m.data);
+    }
+  }
+
+  send(data) {
+    if (!this.partner) return;
+    if (this.role === 'host') this.publish('to-guest', { t: 'msg', to: this.partner, data });
+    else this.publish('to-host', { t: 'msg', from: this.id, data });
   }
 
   emit(name, ...args) { if (!this.closed) this.h[name](...args); }
 
-  /** Ends the connection without calling any handler. */
+  fail(message) {
+    if (this.closed) return;
+    this.close();
+    this.h.onError(message);
+  }
+
+  closeWith(handler) {
+    if (this.closed) return;
+    this.close();
+    this.h[handler]();
+  }
+
+  /** Says goodbye, clears the room and disconnects, without calling any handler. */
   close() {
+    if (this.closed) return;
     this.closed = true;
-    try { if (this.conn) this.conn.close(); } catch (e) { /* already closed */ }
-    try { if (this.peer) this.peer.destroy(); } catch (e) { /* already destroyed */ }
-    this.conn = null;
-    this.peer = null;
+    window.removeEventListener('pagehide', this.onPageHide);
+    const c = this.client;
+    if (c && c.connected) {
+      if (this.role === 'host') {
+        this.publish('to-guest', { t: 'bye' });
+        c.publish(this.base + 'room', '', { qos: 1, retain: true });   // empty retained = clear
+      } else this.publish('to-host', { t: 'bye', id: this.id });
+      setTimeout(() => c.end(true), 300);   // give the goodbye a moment to leave
+    } else if (c) c.end(true);
+    this.client = null;
   }
 }

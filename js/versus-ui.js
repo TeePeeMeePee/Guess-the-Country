@@ -14,7 +14,7 @@ const $ = id => document.getElementById(id);
 export function createVersusUI(h) {
   const box = $('vs'), nameInput = $('vsName'), codeInput = $('vsCode');
   nameInput.value = loadPlayerName();
-  let inviteLink = '';
+  let inviteLink = '', lastProgress = null;
 
   const name = () => { const n = nameInput.value.trim().slice(0, 20); savePlayerName(n); return n || 'Player'; };
   const show = view => { for (const v of ['menu', 'setup', 'busy', 'wait', 'live']) $('vs-' + v).hidden = v !== view; box.dataset.view = view; };
@@ -58,11 +58,13 @@ export function createVersusUI(h) {
       $('vsThemName').textContent = s.opponent;
       $('vsScore').textContent = `${s.score.me} – ${s.score.them}`;
       $('vsRound').textContent = s.round ? `Round ${s.round}` : 'Starting…';
+      this.setOpponentProgress(lastProgress, s.opponent);
       if (s.waitingForRematch) status(`Waiting for ${s.opponent} to start the next round…`);
       else if (!s.decided) status('');
     },
 
     setOpponentProgress(p, opponent) {
+      lastProgress = p;
       $('vsOpp').textContent = !p || !p.guesses
         ? `${opponent} has not guessed yet.`
         : `${opponent}: ${p.guesses} ${p.guesses === 1 ? 'guess' : 'guesses'}, closest ${p.neighbour ? 'is a neighbour' : formatKm(p.bestKm)}`;

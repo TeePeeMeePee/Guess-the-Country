@@ -34,3 +34,4 @@ export const GLOBE = {
 };
 
 export const STORAGE_KEYS = { stats: 'rhl-stats', includeSmall: 'rhl-small', playerName: 'rhl-name' };
+
