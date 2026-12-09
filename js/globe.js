@@ -61,7 +61,7 @@ export class Globe {
     this.dpr = Math.min(2, window.devicePixelRatio || 1);
     this.canvas.width = Math.round(this.width * this.dpr);
     this.canvas.height = Math.round(this.height * this.dpr);
-    this.baseScale = Math.min(this.width, this.height) / 2 * 0.86;
+    this.baseScale = Math.min(this.width, this.height) / 2 * GLOBE.size;
     this.onPoint(null, 0, 0);
     this.draw(this.spinning || this.flying);
   }

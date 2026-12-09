@@ -22,6 +22,7 @@ export function createVersusUI(h) {
   const status = (text, kind = '') => { const s = $('vsStatus'); s.textContent = text; s.className = 'msg ' + kind; };
   function show(v) {
     view = v;
+    document.body.dataset.vs = v;   // CSS hides the solo game while setting up a match
     box.hidden = hidden || v === 'menu';
     for (const x of VIEWS) $('vs-' + x).hidden = x !== v;
     $('vsOpen').hidden = v !== 'menu';

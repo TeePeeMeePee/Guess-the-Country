@@ -8,6 +8,7 @@
   --line:rgba(20,33,61,.12); --primary:#14213d; --primary-hover:#22345e; --blue:#2563eb;
   --ok:#1fa776; --bad:#c2410c; --found:#1fb57f; --missed:#e4572e;
   --radius:16px;
+  --maxw:1920px;   /* widest the page gets */
 }
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:radial-gradient(120% 60% at 50% -10%,#d6e6f7 0%,var(--bg) 60%) no-repeat,var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
@@ -27,20 +28,20 @@ button:disabled{cursor:not-allowed;opacity:.45}
 .btn:hover:not(:disabled){background:var(--field)}
 .btn.primary{background:var(--primary);color:#fff;border-color:transparent}
 .btn.primary:hover:not(:disabled){background:var(--primary-hover)}
-.btn.ghost{border-color:transparent;background:#cddff1;color:var(--blue)}
-.btn.ghost:hover:not(:disabled){background:#e8f0fb}
+.btn.ghost{border-color:transparent;background:#e7effc;color:var(--blue)}
+.btn.ghost:hover:not(:disabled){background:#bfd4f1}
 .btn[aria-pressed=true]{background:#fdebe5;border-color:#f2b9a0;color:#9a3412}
 .btn.wide{width:100%}
 .link{background:none;border:0;padding:0;min-height:44px;color:var(--blue);font-weight:600;text-decoration:underline;text-underline-offset:3px}
 
 /* ---------- Header and mode tabs ---------- */
-.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 28px;max-width:1240px;margin:0 auto;padding:26px max(4vw,16px) 12px}
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 28px;max-width:var(--maxw);margin:0 auto;padding:18px max(2.5vw,16px) 10px}
 .top h1{margin:0;font-size:clamp(30px,4.4vw,44px);line-height:1.05;text-wrap:balance}
-.top p{margin-top:8px;color:var(--muted);max-width:62ch}
+.top p{margin-top:6px;color:var(--muted);max-width:80ch}
 .stats{display:flex;gap:22px;color:var(--muted);font-size:13px}
 .stats b{display:block;color:var(--ink);font:600 22px/1.2 Unbounded,system-ui,sans-serif}
 
-.modes{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px;max-width:1240px;margin:0 auto;padding:4px max(4vw,16px) 14px}
+.modes{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px;max-width:var(--maxw);margin:0 auto;padding:2px max(2.5vw,16px) 12px}
 .tabs{display:inline-flex;gap:4px;padding:4px;border-radius:14px;background:#dfe7f2}
 .tabs button{min-height:44px;padding:0 18px;border:0;border-radius:10px;background:transparent;color:var(--muted);font-weight:700}
 .tabs button[aria-selected=true]{background:#fff;color:var(--ink);box-shadow:0 2px 8px rgba(20,33,61,.12)}
@@ -48,10 +49,11 @@ button:disabled{cursor:not-allowed;opacity:.45}
 .hint{color:var(--muted);font-size:14px}
 
 /* ---------- Layout ---------- */
-.game{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:22px;max-width:1240px;margin:0 auto;padding:0 max(4vw,16px) 40px;align-items:start}
+/* The globe takes all the width the panel leaves free. */
+.game{display:grid;grid-template-columns:minmax(0,1fr) clamp(320px,30vw,420px);gap:22px;max-width:var(--maxw);margin:0 auto;padding:0 max(2.5vw,16px) 40px;align-items:start}
 
 /* ---------- Globe ---------- */
-.stage{position:relative;width:100%;aspect-ratio:1/1;max-height:min(78vh,760px);border-radius:28px;overflow:hidden;background:radial-gradient(85% 85% at 50% 42%,#f7fbff 0%,#e2edf8 55%,#cddff1 100%);border:1px solid var(--line);touch-action:none;user-select:none;-webkit-user-select:none}
+.stage{position:relative;width:100%;aspect-ratio:1/1;max-height:max(480px,calc(100vh - 190px));   /* fits on screen under the header */border-radius:28px;overflow:hidden;background:radial-gradient(85% 85% at 50% 42%,#f7fbff 0%,#e2edf8 55%,#cddff1 100%);border:1px solid var(--line);touch-action:none;user-select:none;-webkit-user-select:none}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
 .stage.drag canvas{cursor:grabbing}
 .loading{position:absolute;inset:auto 0 50%;transform:translateY(50%);text-align:center;color:var(--muted);font-weight:600;pointer-events:none}
@@ -133,6 +135,8 @@ button:disabled{cursor:not-allowed;opacity:.45}
 .vs-score strong{font-size:28px;white-space:nowrap}
 .vs .msg{margin:0}
 body.online #newGame,body.online #smallLabel,body.online #vsOpen{display:none}
+/* While creating or joining a match, the solo game is out of the way. */
+body[data-mode=find]:is([data-vs=setup],[data-vs=busy],[data-vs=wait]) :is(#form,#find-panel){display:none}
 
 /* ---------- Name them all ---------- */
 body:not([data-mode=all]) #all-score{display:none}
@@ -150,7 +154,7 @@ body:not([data-mode=all]) #all-score{display:none}
 .cp-bar{grid-column:1/-1;height:5px;border-radius:4px;background:#e3e9f2;overflow:hidden}
 .cp-bar i{display:block;height:100%;width:0;background:var(--found);transition:width .3s}
 
-.continents{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px) 56px}
+.continents{max-width:var(--maxw);margin:0 auto;padding:0 max(2.5vw,16px) 56px}
 .continents > h2{font-size:clamp(22px,2.6vw,28px);margin-bottom:16px}
 /* One column per continent, like a printed quiz sheet; scrolls sideways on narrow screens. */
 .cont-grid{display:grid;grid-template-columns:repeat(6,minmax(150px,1fr));gap:10px;align-items:start;overflow-x:auto;padding-bottom:6px}

@@ -36,11 +36,11 @@ export function createAllMode({ countries, globe, input }) {
       $('cpn-' + id).textContent = `${done} / ${g.total}`;
       $('cpb-' + id).style.width = (100 * done / g.total) + '%';
       $('cn-' + id).textContent = `${done} / ${g.total}`;
-      $('cl-' + id).innerHTML =
-        g.found.map(c => `<li><button type="button" data-i="${c.index}" class="${c.index === highlight ? 'cur' : ''}">${escapeHtml(c.name)}</button></li>`).join('') +
-        (over
-          ? g.missing.map(c => `<li class="missed"><button type="button" data-i="${c.index}">${escapeHtml(c.name)}</button></li>`).join('')
-          : '<li class="slot" aria-hidden="true"></li>'.repeat(g.missing.length));
+      // Every country has a fixed cell in alphabetical order; it stays empty until named.
+      $('cl-' + id).innerHTML = g.all.map(c =>
+        game.found.has(c.index) ? `<li><button type="button" data-i="${c.index}" class="${c.index === highlight ? 'cur' : ''}">${escapeHtml(c.name)}</button></li>`
+        : over ? `<li class="missed"><button type="button" data-i="${c.index}">${escapeHtml(c.name)}</button></li>`
+        : '<li class="slot" aria-hidden="true"></li>').join('');
     }
     $('dotsToggle').disabled = over;
     $('allGiveUp').disabled = over || game.status === 'ready';

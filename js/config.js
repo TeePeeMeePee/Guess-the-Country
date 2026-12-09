@@ -30,6 +30,7 @@ export const GLOBE = {
   spinSpeed: 0.008,          // degrees per millisecond while idle-spinning
   minZoom: 0.7,
   maxZoom: 16,
+  size: 0.92,                // globe diameter as a share of the globe box (1 = touching the edges)
   tinyMarkerPx: 6            // countries smaller than this on screen get a ring marker
 };
 

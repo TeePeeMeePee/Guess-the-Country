@@ -50,13 +50,14 @@ export class AllCountriesGame {
   giveUp() { if (!this.isOver) { this.pause(); this.status = 'gave-up'; } }
 
   // ---------- views ----------
-  /** Per continent: found countries and missing countries, both alphabetical. */
+  /** Per continent: all countries, found and missing countries, each alphabetical. */
   byContinent() {
     return CONTINENT_NAMES.map(name => {
-      const all = this.pool.filter(c => c.continent === name);
+      const all = this.pool.filter(c => c.continent === name).sort(byName);
       return {
         name,
         total: all.length,
+        all,
         found: all.filter(c => this.found.has(c.index)).sort(byName),
         missing: all.filter(c => !this.found.has(c.index)).sort(byName)
       };
