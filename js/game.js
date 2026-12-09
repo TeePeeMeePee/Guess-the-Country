@@ -59,6 +59,7 @@ export class Game {
    */
   guess(index) {
     if (this.status !== 'playing') return { type: 'over' };
+    if (this.countries[index].partOf != null) return { type: 'part', owner: this.countries[index].partOf };
     const existing = this.guesses.find(g => g.index === index);
     if (existing) return { type: 'duplicate', guess: existing };
 

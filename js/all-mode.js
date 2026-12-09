@@ -152,6 +152,7 @@ export function createAllMode({ countries, globe, input }) {
     blocked(index, viaEnter) {
       const c = countries[index];
       if (game.found.has(index)) message(`You already named ${c.name}.`, viaEnter ? 'err' : '');
+      else if (c.partOf != null) message(`${c.name} is part of ${countries[c.partOf].name}${game.found.has(c.partOf) ? ', which you already named' : ''}.`, viaEnter ? 'err' : '');
       else if (!game.isInQuiz(index)) message(`${c.name} is a territory, not a sovereign country, so it doesn't count.`, viaEnter ? 'err' : '');
     },
     unknown: text => message(`“${text}” is not a country I know. Check the spelling.`, 'err'),

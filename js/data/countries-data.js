@@ -36,3 +36,13 @@ export const CONTINENTS = {
   'South America': 'AR BO BR CL CO EC GY PY PE SR UY VE',
   Oceania: 'AU FJ KI MH FM NR NZ PW PG WS SB TO TV VU'
 };
+
+// Map areas that count as part of a country: they are coloured together with it, and the
+// distance in "Find the country" includes them (as French Guiana already does for France).
+// English map name -> ISO code of the country they belong to.
+export const PART_OF = {
+  'Greenland': 'DK',
+  'Faeroe Is.': 'DK',
+  'Somaliland': 'SO',
+  'N. Cyprus': 'CY'
+};

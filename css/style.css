@@ -4,7 +4,7 @@
 /* ---------- Base ---------- */
 :root{
   color-scheme:light;
-  --bg:#c0c3c7af; --panel:#fff; --field:#f3f6fb; --ink:#14213d; --muted:#5a6680;
+  --bg:#eef3f9; --panel:#fff; --field:#f3f6fb; --ink:#14213d; --muted:#5a6680;
   --line:rgba(20,33,61,.12); --primary:#14213d; --primary-hover:#22345e; --blue:#2563eb;
   --ok:#1fa776; --bad:#c2410c; --found:#1fb57f; --missed:#e4572e;
   --radius:16px;
@@ -27,8 +27,8 @@ button:disabled{cursor:not-allowed;opacity:.45}
 .btn:hover:not(:disabled){background:var(--field)}
 .btn.primary{background:var(--primary);color:#fff;border-color:transparent}
 .btn.primary:hover:not(:disabled){background:var(--primary-hover)}
-.btn.ghost{border-color:transparent;background:#add3f8;color:var(--blue)}
-.btn.ghost:hover:not(:disabled){background:#86b6ff}
+.btn.ghost{border-color:transparent;background:#cddff1;color:var(--blue)}
+.btn.ghost:hover:not(:disabled){background:#e8f0fb}
 .btn[aria-pressed=true]{background:#fdebe5;border-color:#f2b9a0;color:#9a3412}
 .btn.wide{width:100%}
 .link{background:none;border:0;padding:0;min-height:44px;color:var(--blue);font-weight:600;text-decoration:underline;text-underline-offset:3px}
@@ -115,6 +115,9 @@ button:disabled{cursor:not-allowed;opacity:.45}
 .vs{padding:16px;border-radius:var(--radius);background:var(--field);display:flex;flex-direction:column;gap:12px}
 .vs > div{display:flex;flex-direction:column;gap:12px;align-items:flex-start}
 .vs h2{font-size:18px}
+.rules{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;width:100%}
+.rules legend{font-weight:600;font-size:14px;margin-bottom:4px;padding:0}
+.rules .toggle{color:var(--ink);font-size:15px}
 .field{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14px;width:100%}
 .field input{height:46px;border-radius:12px;border:1px solid var(--line);background:#fff;padding:0 12px;font-size:16px;font-weight:400}
 #vsCode{text-transform:uppercase;letter-spacing:.2em;font-weight:700}

@@ -41,8 +41,13 @@
     <section class="vs" id="vs" aria-label="Play a friend online" hidden>
       <div id="vs-setup" hidden>
         <h2>Play a friend online</h2>
-        <p class="muted">You both get the same secret country. First to find it wins the round.</p>
+        <p class="muted">You both get the same secret country and guess on your own globe.</p>
         <label class="field">Your name <input id="vsName" type="text" maxlength="20" placeholder="Player" autocomplete="nickname"></label>
+        <fieldset class="rules">
+          <legend>Gamemode</legend>
+          <label class="toggle"><input type="radio" name="vsRule" value="race" checked> First to find it</label>
+          <label class="toggle"><input type="radio" name="vsRule" value="fewest"> Fewest guesses</label>
+        </fieldset>
         <button type="button" class="btn primary wide" id="vsHost">Create a game</button>
         <form class="vs-join" id="vsJoinForm" autocomplete="off">
           <label class="field">Or join with a code <input id="vsCode" type="text" maxlength="5" placeholder="ABCDE" autocapitalize="characters" spellcheck="false"></label>
@@ -57,6 +62,7 @@
       <div id="vs-wait" hidden>
         <p>Share this code with your friend:</p>
         <div class="vs-code" id="vsCodeShow">-----</div>
+        <p class="muted" id="vsWaitRule"></p>
         <button type="button" class="btn" id="vsCopy">Copy invite link</button>
         <p class="muted">Waiting for your opponent to join…</p>
         <button type="button" class="link" id="vsCancelWait">Cancel</button>

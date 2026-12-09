@@ -1,6 +1,6 @@
 // Turns map features into country objects (names, aliases, shape) and handles name search.
-import { ISO_NUMERIC, SOVEREIGN, NAME_OVERRIDES, ALIASES, CUSTOM_NAMES, CONTINENTS } from './data/countries-data.js';
-import { toUnitVectors, anchorOf, areaKm2 } from './geo.js';
+import { ISO_NUMERIC, SOVEREIGN, NAME_OVERRIDES, ALIASES, CUSTOM_NAMES, CONTINENTS, PART_OF } from './data/countries-data.js';
+import { toUnitVectors, anchorOf, areaKm2, polygonsOf } from './geo.js';
 
 const ISO_MAP = Object.fromEntries(ISO_NUMERIC.match(/.{5}/g).map(s => [s.slice(0, 3), s.slice(3)]));
 
@@ -31,6 +31,7 @@ const regionName = (dn, code) => { try { return dn ? dn.of(code) : undefined; } 
  * @property {number} areaKm2
  * @property {[number, number]} anchor  [lon, lat] to centre the globe on
  * @property {Object} shape      unit vectors used for distances (see geo.js)
+ * @property {number} [partOf]   index of the country this area belongs to (Greenland -> Denmark)
  */
 
 /** Builds Country objects from the detailed map features. */
@@ -70,6 +71,33 @@ export function attachLightFeatures(countries, lightFeatures) {
   for (const c of countries) c.light = byName.get(c.feature.properties.name);
 }
 
+const joinShapes = (a, b) => ({
+  ...a, geometry: { type: 'MultiPolygon', coordinates: [...polygonsOf(a), ...polygonsOf(b)] }
+});
+
+/**
+ * Folds areas listed in PART_OF into their country (Greenland into Denmark...): the country's
+ * shape, area and neighbours grow; the area keeps its own name so typing it can say where it belongs.
+ * Call after attachLightFeatures().
+ */
+export function mergeParts(countries, neighbours) {
+  const byCode = new Map(countries.filter(c => c.code).map(c => [c.code, c]));
+  for (const part of countries) {
+    const owner = byCode.get(PART_OF[part.feature.properties.name]);
+    if (!owner || owner === part) continue;
+    owner.feature = joinShapes(owner.feature, part.feature);
+    if (owner.light || part.light) owner.light = joinShapes(owner.light || owner.feature, part.light || part.feature);
+    owner.shape = toUnitVectors(owner.feature);
+    owner.areaKm2 += part.areaKm2;   // anchor stays on the main country
+    part.partOf = owner.index;
+    for (const n of neighbours[part.index]) {
+      if (n === owner.index) continue;
+      neighbours[owner.index].add(n);
+      neighbours[n].add(owner.index);
+    }
+  }
+}
+
 /** Map of every normalized name/alias -> country index. Display names win over aliases. */
 export function buildLookup(countries) {
   const lookup = new Map();
@@ -87,7 +115,7 @@ export function suggestCountries(countries, query, exclude = new Set(), limit = 
   if (!q) return [];
   const out = [];
   for (const c of countries) {
-    if (exclude.has(c.index)) continue;
+    if (exclude.has(c.index) || c.partOf != null) continue;
     let rank = 9;
     for (const k of c.keys) {
       if (k.startsWith(q)) rank = Math.min(rank, k === c.keys[0] ? 0 : 1);   // name starts with it

@@ -8,7 +8,7 @@ import { loadStats, recordGame, loadIncludeSmall, saveIncludeSmall } from './sto
 
 export function createFindMode({ countries, neighbours, globe, input, onOnlineChange = () => {} }) {
   const game = new Game({ countries, neighbours });
-  let highlight = null, stats = loadStats(), includeSmall = loadIncludeSmall(), active = false;
+  let highlight = null, stats = loadStats(), includeSmall = loadIncludeSmall(), active = false, roundStart = 0;
 
   const guessLabel = g => (g.correct ? 'found!' : g.neighbour ? 'neighbour' : formatKm(g.distanceKm));
 
@@ -48,10 +48,17 @@ export function createFindMode({ countries, neighbours, globe, input, onOnlineCh
   // ---------- playing ----------
   function play(index) {
     const country = countries[index], result = game.guess(index);
-    if (result.type === 'over' || result.type === 'duplicate') return;
+    if (result.type === 'over' || result.type === 'duplicate' || result.type === 'part') return;
     highlight = index;
     if (result.type === 'found') {
-      if (versus.inRound) { setPlaying(false); message('You found it! Checking who was first…', 'good'); versus.found(); }
+      if (versus.inRound) {
+        const n = game.guesses.length;
+        setPlaying(false);
+        message(versus.rule === 'fewest'
+          ? `Found it in ${plural(n, 'guess', 'guesses')}! Waiting for ${versus.opponent}…`
+          : 'You found it! Checking who was first…', 'good');
+        versus.found({ guesses: n, timeMs: performance.now() - roundStart });
+      }
       else finishSolo(true);
     } else {
       const g = result.guess;
@@ -78,6 +85,7 @@ export function createFindMode({ countries, neighbours, globe, input, onOnlineCh
   function startRound(target) {
     game.start({ includeSmall, target });
     highlight = null;
+    roundStart = performance.now();
     setPlaying(true);
     render();
     globe.startSpin();
@@ -91,17 +99,25 @@ export function createFindMode({ countries, neighbours, globe, input, onOnlineCh
   // ---------- online match ----------
   const versus = createVersus({
     pickTarget: () => game.pickTarget({ includeSmall }),
-    onRoundStart: (target, round) => {
+    onRoundStart: (target, round, rule) => {
       startRound(target);
-      message(`Round ${round}: same secret country for both of you. First to find it wins!`);
+      message(rule === 'fewest'
+        ? `Round ${round}: same secret country for both of you. Fewest guesses wins!`
+        : `Round ${round}: same secret country for both of you. First to find it wins!`);
       versusUI.setOpponentProgress(null, versus.opponent);
     },
-    onRoundEnd: ({ won, reason }) => {
+    onRoundEnd: ({ won, reason, me, them }) => {
       if (!game.isOver) game.giveUp();   // reveals the answer on the globe
-      const them = escapeHtml(versus.opponent), answer = escapeHtml(countries[game.target].name);
-      const text = won
-        ? (reason === 'found' ? `You found it first! The secret country was <b>${answer}</b>.` : `${them} gave up. You win this round! The secret country was <b>${answer}</b>.`)
-        : (reason === 'found' ? `${them} found it first. The secret country was <b>${answer}</b>.` : `You gave up. The secret country was <b>${answer}</b>.`);
+      const who = escapeHtml(versus.opponent), answer = escapeHtml(countries[game.target].name);
+      const g = n => plural(n, 'guess', 'guesses');
+      const text = {
+        found: won ? 'You found it first!' : `${who} found it first.`,
+        gaveup: won ? `${who} gave up. You win this round!` : 'You gave up.',
+        fewer: won
+          ? (them.finished ? `You win: ${g(me.guesses)} against ${them.guesses}.` : `You win: ${g(me.guesses)}, and ${who} can't beat that any more.`)
+          : (me.finished ? `${who} wins: ${g(them.guesses)} against your ${me.guesses}.` : `${who} found it in ${g(them.guesses)}, and you can't beat that any more.`),
+        faster: won ? `You both needed ${g(me.guesses)}, but you were faster. You win!` : `You both needed ${g(me.guesses)}, but ${who} was faster.`
+      }[reason] + ` The secret country was <b>${answer}</b>.`;
       setPlaying(false);
       message('');
       showResult(text, won, 'Play again');
@@ -124,7 +140,7 @@ export function createFindMode({ countries, neighbours, globe, input, onOnlineCh
   });
 
   const versusUI = createVersusUI({
-    onHost: name => versus.host(name),
+    onHost: (name, rule) => versus.host(name, rule),
     onJoin: (code, name) => versus.join(code, name),
     onLeave: () => {
       const wasLive = versus.connected;
@@ -189,10 +205,13 @@ export function createFindMode({ countries, neighbours, globe, input, onOnlineCh
       return `${countries[index].name} · ${g ? guessLabel(g) : 'the secret country'}`;
     },
 
-    canAccept: index => game.status === 'playing' && !game.guesses.some(g => g.index === index),
+    canAccept: index => game.status === 'playing' && countries[index].partOf == null && !game.guesses.some(g => g.index === index),
     accept: play,
     blocked(index, viaEnter) {
-      if (game.status === 'playing') message(`You already tried ${countries[index].name}.`, viaEnter ? 'err' : '');
+      if (game.status !== 'playing') return;
+      const c = countries[index];
+      if (c.partOf != null) message(`${c.name} is part of ${countries[c.partOf].name}. Guess ${countries[c.partOf].name} instead.`, viaEnter ? 'err' : '');
+      else message(`You already tried ${c.name}.`, viaEnter ? 'err' : '');
     },
     unknown: text => message(`I don't know “${text}”. Pick a country from the suggestions.`, 'err'),
     excluded: () => game.guessedIndexes(),

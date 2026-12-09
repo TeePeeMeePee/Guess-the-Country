@@ -1,13 +1,14 @@
 // The "Play a friend online" box at the top of the panel (Find the country mode).
 import { cleanCode, CODE_LENGTH } from './multiplayer.js';
 import { $, formatKm } from './ui.js';
+import { RULES } from './versus.js';
 import { loadPlayerName, savePlayerName } from './storage.js';
 
 const VIEWS = ['setup', 'busy', 'wait', 'live'];
 
 /**
  * @param {Object} h
- * @param {(name: string) => void} h.onHost
+ * @param {(name: string, rule: 'race'|'fewest') => void} h.onHost
  * @param {(code: string, name: string) => void} h.onJoin
  * @param {() => void} h.onLeave                 cancel waiting or leave a match
  * @param {(text: string, kind: string) => void} h.onNotice   message for the main message line
@@ -28,7 +29,8 @@ export function createVersusUI(h) {
 
   $('vsOpen').onclick = () => { show('setup'); status(''); nameInput.focus(); };
   $('vsBack').onclick = () => show('menu');
-  $('vsHost').onclick = () => { status(''); h.onHost(name()); };
+  const rule = () => (document.querySelector('input[name=vsRule]:checked') || {}).value || 'race';
+  $('vsHost').onclick = () => { status(''); h.onHost(name(), rule()); };
   codeInput.addEventListener('input', () => { codeInput.value = cleanCode(codeInput.value); });
   $('vsJoinForm').addEventListener('submit', e => {
     e.preventDefault();
@@ -56,6 +58,7 @@ export function createVersusUI(h) {
       if (s.phase === 'waiting') {
         inviteLink = `${location.origin}${location.pathname}#join-${s.code}`;
         $('vsCodeShow').textContent = s.code;
+        $('vsWaitRule').textContent = `Rule: ${RULES[s.rule].toLowerCase()} wins.`;
         show('wait'); status('');
         return;
       }
@@ -63,7 +66,7 @@ export function createVersusUI(h) {
       $('vsMeName').textContent = s.me;
       $('vsThemName').textContent = s.opponent;
       $('vsScore').textContent = `${s.score.me} – ${s.score.them}`;
-      $('vsRound').textContent = s.round ? `Online match · round ${s.round}` : 'Online match';
+      $('vsRound').textContent = `${RULES[s.rule]}${s.round ? ` · round ${s.round}` : ''}`;
       api.setOpponentProgress(lastProgress, s.opponent);
       if (s.waitingForRematch) status(`Waiting for ${s.opponent} to start the next round…`);
       else if (!s.decided) status('');
@@ -71,9 +74,10 @@ export function createVersusUI(h) {
 
     setOpponentProgress(p, opponent) {
       lastProgress = p;
-      $('vsOpp').textContent = !p || !p.guesses
-        ? `${opponent} has not guessed yet.`
-        : `${opponent}: ${p.guesses} ${p.guesses === 1 ? 'guess' : 'guesses'}, closest ${p.neighbour ? 'is a neighbour' : formatKm(p.bestKm)}`;
+      const n = p ? `${p.guesses} ${p.guesses === 1 ? 'guess' : 'guesses'}` : '';
+      $('vsOpp').textContent = !p || !p.guesses ? `${opponent} has not guessed yet.`
+        : p.found ? `${opponent} found it in ${n}!`
+        : `${opponent}: ${n}, closest ${p.neighbour ? 'is a neighbour' : formatKm(p.bestKm)}`;
     },
 
     /** Back to "not online", with an optional notice (e.g. "Ana left the match."). */

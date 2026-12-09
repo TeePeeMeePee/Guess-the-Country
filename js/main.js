@@ -5,7 +5,7 @@
 // draw on the globe (marks, highlight, dots, tooltip) and what to do with typed countries
 // (see input.js). To add a third mode, make another such object and a tab in index.html.
 import { DATA_URL_DETAILED, DATA_URL_LIGHT } from './config.js';
-import { buildCountries, attachLightFeatures, buildLookup } from './countries.js';
+import { buildCountries, attachLightFeatures, mergeParts, buildLookup } from './countries.js';
 import { Globe } from './globe.js';
 import { createInput } from './input.js';
 import { createFindMode } from './find-mode.js';
@@ -67,6 +67,7 @@ async function init() {
       layers.light = { land: topojson.feature(t, t.objects.land), borders: topojson.mesh(t, g, (a, b) => a !== b) };
       attachLightFeatures(countries, topojson.feature(t, g).features);
     }
+    mergeParts(countries, neighbours);   // Greenland belongs to Denmark, etc. (see PART_OF)
     globe.setMap(countries, layers);
     input.setData(countries, buildLookup(countries));
 
