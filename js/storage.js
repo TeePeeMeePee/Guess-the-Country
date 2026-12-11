@@ -40,3 +40,6 @@ export function recordAllRun(best, { count, complete, timeMs }) {
 
 export const loadMode = () => read(STORAGE_KEYS.mode, 'find');
 export const saveMode = mode => write(STORAGE_KEYS.mode, mode);
+
+export const loadDifficulty = () => read(STORAGE_KEYS.difficulty, 'easy');
+export const saveDifficulty = value => write(STORAGE_KEYS.difficulty, value);

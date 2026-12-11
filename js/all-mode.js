@@ -8,7 +8,7 @@ import { CONTINENT_COLORS } from './config.js';
 
 const slug = name => name.toLowerCase().replace(/[^a-z]+/g, '-');
 
-export function createAllMode({ countries, globe, input }) {
+export function createAllMode({ countries, globe, input, onChange = () => {} }) {
   const game = new AllCountriesGame(countries);
   let highlight = null, showDots = false, best = loadAllBest(), clock = 0, active = false;
 
@@ -45,6 +45,7 @@ export function createAllMode({ countries, globe, input }) {
     $('dotsToggle').disabled = over;
     $('allGiveUp').disabled = over || game.status === 'ready';
     globe.requestDraw();
+    onChange();
   }
 
   function showStats() {
@@ -104,8 +105,10 @@ export function createAllMode({ countries, globe, input }) {
   // ---------- the mode object used by main.js and input.js ----------
   return {
     id: 'all',
+    foot: 'allFoot',
+    levelLocked: () => game.status === 'playing',   // choose before your first letter, or after the run
+    autoAccept: true,    // type as fast as you can, no Enter needed
     intro: `Name all ${game.total} countries of the world. Every country you name lights up on the globe and in the lists below.`,
-    suggestions: false,   // suggestions would give the answers away
 
     activate() {
       active = true;
@@ -156,7 +159,8 @@ export function createAllMode({ countries, globe, input }) {
       else if (!game.isInQuiz(index)) message(`${c.name} is a territory, not a sovereign country, so it doesn't count.`, viaEnter ? 'err' : '');
     },
     unknown: text => message(`“${text}” is not a country I know. Check the spelling.`, 'err'),
-    excluded: () => new Set(),
+    // Suggestions (Easy) only show countries that still count.
+    excluded: () => new Set(countries.filter(c => !game.canAccept(c.index)).map(c => c.index)),
     typing() {
       if (game.status === 'ready') { game.begin(); startClock(); render(); }
     }

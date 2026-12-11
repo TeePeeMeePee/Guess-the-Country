@@ -1,19 +1,20 @@
-// The shared country input. Typing an exact country name accepts it at once, no Enter needed
-// (so typing "Nigeria" enters Niger first; once Niger is taken, keep typing to reach Nigeria).
-// Enter still works and picks the highlighted suggestion.
+// The shared country input. In modes with autoAccept (Name them all), typing an exact country name
+// accepts it at once, no Enter needed (so typing "Nigeria" enters Niger first; once Niger is taken,
+// keep typing to reach Nigeria). Otherwise Enter submits, picking the highlighted suggestion if any.
 //
 // The active game mode decides what is allowed. A mode object provides:
-//   suggestions: boolean            show a suggestion list while typing
+//   autoAccept: boolean             accept an exact name without Enter
 //   canAccept(index): boolean       may this country be entered now?
 //   accept(index)                   enter it
 //   blocked(index, viaEnter)        an exact name that can't be entered (already guessed...)
 //   unknown(text)                   Enter on text that isn't a country
 //   excluded(): Set<number>         countries to leave out of the suggestions
+// Whether suggestions show at all depends on the difficulty (showSuggestions, see main.js).
 //   typing()                        called on every keystroke (e.g. to start a clock)
 import { normalize, suggestCountries } from './countries.js';
 import { $, escapeHtml } from './ui.js';
 
-export function createInput({ getMode }) {
+export function createInput({ getMode, showSuggestions = () => true }) {
   const input = $('guess'), sugg = $('sugg');
   let countries = [], lookup = new Map(), items = [], active = -1;
 
@@ -37,10 +38,10 @@ export function createInput({ getMode }) {
     if (!mode) return;
     mode.typing();
     const q = normalize(input.value);
-    items = mode.suggestions && q ? suggestCountries(countries, input.value, mode.excluded()) : [];
+    items = showSuggestions() && q ? suggestCountries(countries, input.value, mode.excluded()) : [];
     active = items.length ? 0 : -1;
     renderSuggestions();
-    if (!q) return;
+    if (!q || !mode.autoAccept) return;
 
     const index = lookup.get(q);
     if (index == null) return;
@@ -55,7 +56,9 @@ export function createInput({ getMode }) {
       renderSuggestions();
     } else if (e.key === 'Escape') closeSuggestions();
   });
-  input.addEventListener('blur', () => setTimeout(closeSuggestions, 150));
+  let blurTimer = 0;
+  input.addEventListener('blur', () => { blurTimer = setTimeout(closeSuggestions, 150); });
+  input.addEventListener('focus', () => clearTimeout(blurTimer));
   sugg.addEventListener('mousedown', e => e.preventDefault());   // keep focus in the input
   sugg.addEventListener('click', e => {
     const li = e.target.closest('li[data-i]');
@@ -67,7 +70,7 @@ export function createInput({ getMode }) {
     const mode = getMode(), text = input.value.trim();
     if (!mode || !text) return;
     let index = lookup.get(normalize(text));
-    if (index == null && mode.suggestions && active >= 0 && items[active]) index = items[active].index;
+    if (index == null && active >= 0 && items[active]) index = items[active].index;
     if (index == null) mode.unknown(text);
     else if (mode.canAccept(index)) accept(index);
     else mode.blocked(index, true);

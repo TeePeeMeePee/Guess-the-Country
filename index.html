@@ -47,6 +47,7 @@
       <div id="vs-setup" hidden>
         <h2>Play a friend online</h2>
         <p class="muted">You both get the same secret country and guess on your own globe.</p>
+        <div class="level-slot" id="vsLevelSlot"></div>
         <label class="field">Your name <input id="vsName" type="text" maxlength="20" placeholder="Player" autocomplete="nickname"></label>
         <fieldset class="rules">
           <legend>Who wins a round? <span class="muted">(when you create the game)</span></legend>
@@ -111,7 +112,17 @@
       </div>
       <h2 class="sub">Your guesses <span id="count">0</span></h2>
       <ol class="list" id="list"></ol>
-      <div class="foot">
+      <div class="foot" id="findFoot">
+        <!-- Difficulty: moved into the footer of the active mode by main.js; locked during a game -->
+        <div class="levels-row" id="levelBox">
+          <span class="level-label">Difficulty</span>
+          <div class="levels" id="levels" role="radiogroup" aria-label="Difficulty">
+            <button type="button" role="radio" data-level="easy" aria-checked="true">Easy</button>
+            <button type="button" role="radio" data-level="medium" aria-checked="false">Medium</button>
+            <button type="button" role="radio" data-level="hard" aria-checked="false">Hard</button>
+          </div>
+          <span class="level-note" id="levelNote"></span>
+        </div>
         <div class="actions">
           <button type="button" class="btn" id="giveUp" disabled>Give up</button>
           <button type="button" class="btn" id="newGame">New game</button>
@@ -128,7 +139,7 @@
       </div>
       <h2 class="sub">By continent</h2>
       <ul class="cont-progress" id="contProgress"></ul>
-      <div class="foot">
+      <div class="foot" id="allFoot">
         <div class="actions">
           <button type="button" class="btn" id="allGiveUp" disabled>Give up</button>
           <button type="button" class="btn" id="allRestart">Restart</button>

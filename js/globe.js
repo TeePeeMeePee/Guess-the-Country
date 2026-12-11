@@ -12,16 +12,18 @@ export class Globe {
    * @param {() => Array<[number, string]>} opts.getMarks  [countryIndex, colour] pairs to paint
    * @param {() => number|null} opts.getHighlight          country index to outline, or null
    * @param {() => Array<[number, number]>} [opts.getDots]  [lon, lat] points to mark with a dot
+   * @param {() => boolean} [opts.showBorders]  draw the lines between countries
    * @param {(index: number|null, x: number, y: number) => void} [opts.onPoint]
    *        called when the mouse hovers (or a finger taps) a painted country, or nothing (null)
    */
-  constructor(canvas, { getMarks, getHighlight, getDots = () => [], onPoint = () => {} }) {
+  constructor(canvas, { getMarks, getHighlight, getDots = () => [], showBorders = () => true, onPoint = () => {} }) {
     this.canvas = canvas;
     this.box = canvas.parentElement;
     this.ctx = canvas.getContext('2d');
     this.getMarks = getMarks;
     this.getHighlight = getHighlight;
     this.getDots = getDots;
+    this.showBorders = showBorders;
     this.onPoint = onPoint;
 
     this.countries = [];
@@ -94,7 +96,7 @@ export class Globe {
       ctx.lineJoin = 'round';
       ctx.beginPath(); path(L.land); ctx.fillStyle = GLOBE.land; ctx.fill();
       for (const [i, color] of marks) { ctx.beginPath(); path(shapeOf(i)); ctx.fillStyle = color; ctx.fill(); }
-      ctx.beginPath(); path(L.borders); ctx.strokeStyle = GLOBE.borders; ctx.lineWidth = .6; ctx.stroke();
+      if (this.showBorders()) { ctx.beginPath(); path(L.borders); ctx.strokeStyle = GLOBE.borders; ctx.lineWidth = .6; ctx.stroke(); }
       const hl = this.getHighlight();
       if (hl != null) { ctx.beginPath(); path(shapeOf(hl)); ctx.strokeStyle = GLOBE.highlight; ctx.lineWidth = 1.5; ctx.stroke(); }
       // Ring markers so tiny countries stay visible.

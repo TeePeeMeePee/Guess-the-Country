@@ -4,26 +4,51 @@
 // A game mode (find-mode.js, all-mode.js) is an object with activate()/deactivate(), what to
 // draw on the globe (marks, highlight, dots, tooltip) and what to do with typed countries
 // (see input.js). To add a third mode, make another such object and a tab in index.html.
-import { DATA_URL_DETAILED, DATA_URL_LIGHT } from './config.js';
+import { DATA_URL_DETAILED, DATA_URL_LIGHT, DIFFICULTY } from './config.js';
 import { buildCountries, attachLightFeatures, mergeParts, buildLookup } from './countries.js';
 import { Globe } from './globe.js';
 import { createInput } from './input.js';
 import { createFindModes } from './find-mode.js';
 import { createAllMode } from './all-mode.js';
 import { $, setLoading, showTip } from './ui.js';
-import { loadMode, saveMode } from './storage.js';
+import { loadMode, saveMode, loadDifficulty, saveDifficulty } from './storage.js';
 
-let modes = {}, current = null;
+let modes = {}, current = null, difficulty = DIFFICULTY[loadDifficulty()] ? loadDifficulty() : 'easy';
 
 const globe = new Globe($('globe'), {
   getMarks: () => (current ? current.marks() : []),
   getHighlight: () => (current ? current.highlight() : null),
   getDots: () => (current ? current.dots() : []),
+  showBorders: () => DIFFICULTY[difficulty].borders,
   onPoint: (index, x, y) => showTip(index == null || !current ? null : current.tooltip(index), x, y)
 });
 
-const input = createInput({ getMode: () => current });
+const input = createInput({ getMode: () => current, showSuggestions: () => DIFFICULTY[difficulty].suggestions });
 input.setEnabled(false);
+
+// ---------- difficulty ----------
+// The control sits in the footer of the active mode, next to New game / Restart, and is locked
+// while a game is being played (each mode says when through levelLocked()).
+function updateLevels() {
+  const locked = !!(current && current.levelLocked());
+  for (const b of document.querySelectorAll('[data-level]')) {
+    b.setAttribute('aria-checked', String(b.dataset.level === difficulty));
+    b.disabled = locked;
+  }
+  $('levelNote').textContent = locked
+    ? 'Locked while you play. Finish or give up to change it for the next game.'
+    : DIFFICULTY[difficulty].note;
+}
+function setDifficulty(level) {
+  if (current && current.levelLocked()) return;
+  difficulty = level;
+  saveDifficulty(level);
+  input.clear();
+  updateLevels();
+  globe.requestDraw();
+}
+$('levels').addEventListener('click', e => { const b = e.target.closest('[data-level]'); if (b) setDifficulty(b.dataset.level); });
+updateLevels();
 
 $('zIn').onclick = () => globe.zoomBy(1.45);
 $('zOut').onclick = () => globe.zoomBy(1 / 1.45);
@@ -32,11 +57,13 @@ function switchMode(id) {
   if (!modes[id] || current === modes[id]) return;
   if (current) current.deactivate();
   current = modes[id];
+  $(current.foot).prepend($('levelBox'));   // difficulty goes with the mode's New game / Restart buttons
   for (const tab of document.querySelectorAll('[data-mode]')) tab.setAttribute('aria-selected', String(tab.dataset.mode === id));
   $('modeIntro').textContent = current.intro;
   document.body.dataset.mode = id;
   if (id !== 'online') saveMode(id);   // reopen the last solo mode next time
   current.activate();
+  updateLevels();
   globe.requestDraw();
 }
 
@@ -72,8 +99,8 @@ async function init() {
     input.setData(countries, buildLookup(countries));
 
     modes = {
-      ...createFindModes({ countries, neighbours, globe, input }),   // find + online
-      all: createAllMode({ countries, globe, input })
+      ...createFindModes({ countries, neighbours, globe, input, onChange: updateLevels }),   // find + online
+      all: createAllMode({ countries, globe, input, onChange: updateLevels })
     };
     setLoading(null);
     for (const tab of document.querySelectorAll('[data-mode]')) tab.disabled = false;

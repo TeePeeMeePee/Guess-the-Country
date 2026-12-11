@@ -7,7 +7,7 @@ import { $, formatKm, escapeHtml, plural, message, renderStats } from './ui.js';
 import { loadStats, recordGame, loadIncludeSmall, saveIncludeSmall } from './storage.js';
 
 /** Returns two mode objects: { find, online }. */
-export function createFindModes({ countries, neighbours, globe, input }) {
+export function createFindModes({ countries, neighbours, globe, input, onChange = () => {} }) {
   const game = new Game({ countries, neighbours });
   let highlight = null, stats = loadStats(), includeSmall = loadIncludeSmall(), roundStart = 0, playedOnline = false;
 
@@ -25,6 +25,7 @@ export function createFindModes({ countries, neighbours, globe, input }) {
     $('bestKm').textContent = best ? (best.correct ? 'Found it' : best.neighbour ? 'Neighbour' : formatKm(best.distanceKm)) : '–';
     $('bestName').textContent = best ? countries[best.index].name : 'No guesses yet';
     globe.requestDraw();
+    onChange();
   }
 
   function showStats() {
@@ -129,6 +130,7 @@ export function createFindModes({ countries, neighbours, globe, input }) {
       versusUI.setState(s);
       document.body.classList.toggle('online', s.phase === 'live');
       if (s.phase === 'live') playedOnline = true;
+      onChange();
       if (s.phase === 'live' && s.waitingForRematch) $('again').disabled = true;
     },
     onLeft: text => {
@@ -171,7 +173,7 @@ export function createFindModes({ countries, neighbours, globe, input }) {
   // ---------- the mode objects used by main.js and input.js ----------
   // What both modes share: the globe and the typed guesses.
   const shared = {
-    suggestions: true,
+    autoAccept: false,   // a guess counts, so it waits for Enter
     marks: () => game.marks(),
     highlight: () => highlight,
     dots: () => [],
@@ -187,7 +189,7 @@ export function createFindModes({ countries, neighbours, globe, input }) {
       if (c.partOf != null) message(`${c.name} is part of ${countries[c.partOf].name}. Guess ${countries[c.partOf].name} instead.`, viaEnter ? 'err' : '');
       else message(`You already tried ${c.name}.`, viaEnter ? 'err' : '');
     },
-    unknown: text => message(`I don't know “${text}”. Pick a country from the suggestions.`, 'err'),
+    unknown: text => message(`I don't know “${text}”. Check the spelling.`, 'err'),
     excluded: () => game.guessedIndexes(),
     typing() {}
   };
@@ -200,6 +202,9 @@ export function createFindModes({ countries, neighbours, globe, input }) {
   const find = {
     ...shared,
     id: 'find',
+    foot: 'findFoot',
+    // Difficulty can be changed before the first guess and after the game, not in between.
+    levelLocked: () => game.status === 'playing' && game.guesses.length > 0,
     intro: 'A secret country has been picked. Type a country and watch its colour: the redder, the closer you are.',
     activate() {
       showScreen(true);
@@ -215,6 +220,8 @@ export function createFindModes({ countries, neighbours, globe, input }) {
   const online = {
     ...shared,
     id: 'online',
+    foot: 'vsLevelSlot',   // pick your level in the setup form, before the match
+    levelLocked: () => versus.inRound,
     intro: 'Play against a friend on their own device. You both get the same secret country; the rule you pick decides who wins each round.',
     activate() {
       showScreen(true);

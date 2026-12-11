@@ -44,5 +44,12 @@ export const CONTINENT_COLORS = {
   'North America': '#ff9900', 'South America': '#009900', Oceania: '#0e7490'
 };
 
-export const STORAGE_KEYS = { stats: 'rhl-stats', includeSmall: 'rhl-small', playerName: 'rhl-name', allBest: 'rhl-all-best', mode: 'rhl-mode' };
+// Difficulty levels (for every mode). suggestions: list of names while typing; borders: country lines on the globe.
+export const DIFFICULTY = {
+  easy: { label: 'Easy', suggestions: true, borders: true, note: 'Country names are suggested while you type.' },
+  medium: { label: 'Medium', suggestions: false, borders: true, note: 'No suggestions: you need to know the names.' },
+  hard: { label: 'Hard', suggestions: false, borders: false, note: 'No suggestions and no borders on the globe.' }
+};
+
+export const STORAGE_KEYS = { stats: 'rhl-stats', includeSmall: 'rhl-small', playerName: 'rhl-name', allBest: 'rhl-all-best', mode: 'rhl-mode', difficulty: 'rhl-difficulty' };
 
