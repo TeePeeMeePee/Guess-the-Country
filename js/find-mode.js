@@ -1,14 +1,15 @@
-// Mode 1, "Find the country": guess the secret country; every guess is coloured by its distance.
-// Also runs the online match against a friend. Rules live in game.js, this file is the screen.
+// "Find the country" (solo) and "Play a friend online": guess the secret country; every guess is
+// coloured by its distance. Both modes share this screen; rules live in game.js and versus.js.
 import { Game } from './game.js';
 import { createVersus } from './versus.js';
 import { createVersusUI } from './versus-ui.js';
 import { $, formatKm, escapeHtml, plural, message, renderStats } from './ui.js';
 import { loadStats, recordGame, loadIncludeSmall, saveIncludeSmall } from './storage.js';
 
-export function createFindMode({ countries, neighbours, globe, input, onOnlineChange = () => {} }) {
+/** Returns two mode objects: { find, online }. */
+export function createFindModes({ countries, neighbours, globe, input }) {
   const game = new Game({ countries, neighbours });
-  let highlight = null, stats = loadStats(), includeSmall = loadIncludeSmall(), active = false, roundStart = 0;
+  let highlight = null, stats = loadStats(), includeSmall = loadIncludeSmall(), roundStart = 0, playedOnline = false;
 
   const guessLabel = g => (g.correct ? 'found!' : g.neighbour ? 'neighbour' : formatKm(g.distanceKm));
 
@@ -127,15 +128,12 @@ export function createFindMode({ countries, neighbours, globe, input, onOnlineCh
     onState: s => {
       versusUI.setState(s);
       document.body.classList.toggle('online', s.phase === 'live');
-      onOnlineChange(true);
+      if (s.phase === 'live') playedOnline = true;
       if (s.phase === 'live' && s.waitingForRematch) $('again').disabled = true;
     },
     onLeft: text => {
-      versusUI.showMenu();
       document.body.classList.remove('online');
-      onOnlineChange(false);
-      if (game.isOver || game.status === 'idle') { newGame(); message(text + ' A new solo game has started.', 'err'); }
-      else message(text + ' You can finish this country on your own.', 'err');
+      versusUI.showSetup(text, 'err');   // back to the setup form to start or join another match
     }
   });
 
@@ -143,14 +141,10 @@ export function createFindMode({ countries, neighbours, globe, input, onOnlineCh
     onHost: (name, rule) => versus.host(name, rule),
     onJoin: (code, name) => versus.join(code, name),
     onLeave: () => {
-      const wasLive = versus.connected;
       versus.leave();
-      versusUI.setState(null);
       document.body.classList.remove('online');
-      onOnlineChange(false);
-      if (wasLive) newGame();
-    },
-    onNotice: (text, kind) => message(text, kind)
+      versusUI.showSetup();
+    }
   });
 
   // ---------- buttons ----------
@@ -174,29 +168,10 @@ export function createFindMode({ countries, neighbours, globe, input, onOnlineCh
     highlight = +b.dataset.i; render(); globe.flyTo(countries[highlight].anchor);
   });
 
-  // ---------- the mode object used by main.js and input.js ----------
-  return {
-    id: 'find',
-    intro: 'A secret country has been picked. Type a country and watch its colour: the redder, the closer you are.',
+  // ---------- the mode objects used by main.js and input.js ----------
+  // What both modes share: the globe and the typed guesses.
+  const shared = {
     suggestions: true,
-
-    activate() {
-      active = true;
-      $('find-panel').hidden = false;
-      $('legend').hidden = false;
-      versusUI.setHidden(false);
-      input.configure({ label: 'Which country is it?', button: true });
-      showStats();
-      if (game.status === 'idle') newGame();
-      else { setPlaying(game.status === 'playing'); render(); message(''); }
-    },
-    deactivate() {
-      active = false;
-      $('find-panel').hidden = true;
-      $('legend').hidden = true;
-      versusUI.setHidden(true);
-    },
-
     marks: () => game.marks(),
     highlight: () => highlight,
     dots: () => [],
@@ -204,7 +179,6 @@ export function createFindMode({ countries, neighbours, globe, input, onOnlineCh
       const g = game.guesses.find(g => g.index === index);
       return `${countries[index].name} · ${g ? guessLabel(g) : 'the secret country'}`;
     },
-
     canAccept: index => game.status === 'playing' && countries[index].partOf == null && !game.guesses.some(g => g.index === index),
     accept: play,
     blocked(index, viaEnter) {
@@ -215,9 +189,51 @@ export function createFindMode({ countries, neighbours, globe, input, onOnlineCh
     },
     unknown: text => message(`I don't know “${text}”. Pick a country from the suggestions.`, 'err'),
     excluded: () => game.guessedIndexes(),
-    typing() {},
+    typing() {}
+  };
 
+  function showScreen(on) {
+    $('find-panel').hidden = !on;
+    $('legend').hidden = !on;
+  }
+
+  const find = {
+    ...shared,
+    id: 'find',
+    intro: 'A secret country has been picked. Type a country and watch its colour: the redder, the closer you are.',
+    activate() {
+      showScreen(true);
+      input.configure({ label: 'Which country is it?', button: true });
+      showStats();
+      // Coming back from an online match: start a fresh solo game.
+      if (game.status === 'idle' || playedOnline) { playedOnline = false; newGame(); }
+      else { setPlaying(game.status === 'playing'); render(); message(''); }
+    },
+    deactivate() { showScreen(false); }
+  };
+
+  const online = {
+    ...shared,
+    id: 'online',
+    intro: 'Play against a friend on their own device. You both get the same secret country; the rule you pick decides who wins each round.',
+    activate() {
+      showScreen(true);
+      versusUI.setHidden(false);
+      input.configure({ label: 'Which country is it?', button: true });
+      renderStats([]);
+      if (!versus.active) { versusUI.showSetup(); message(''); }
+    },
+    // Leaving this mode ends the match (the opponent is told you left).
+    deactivate() {
+      if (versus.active) versus.leave();
+      document.body.classList.remove('online');
+      versusUI.showSetup();
+      versusUI.setHidden(true);
+      showScreen(false);
+    },
     /** Opened from an invite link (…#join-ABCDE). */
     openInvite(code) { versusUI.prefillCode(code); }
   };
+
+  return { find, online };
 }

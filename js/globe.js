@@ -114,7 +114,7 @@ export class Globe {
     }
 
     const shade = ctx.createRadialGradient(cx - s * .3, cy - s * .35, s * .15, cx, cy, s);
-    shade.addColorStop(0, 'rgba(255,255,255,.28)'); shade.addColorStop(.65, 'rgba(255,255,255,0)'); shade.addColorStop(1, 'rgba(25,55,95,.28)');
+    shade.addColorStop(0, 'rgba(255,255,255,.28)'); shade.addColorStop(.65, 'rgba(255,255,255,0)'); shade.addColorStop(1, GLOBE.shade);
     ctx.beginPath(); ctx.arc(cx, cy, s, 0, 2 * Math.PI); ctx.fillStyle = shade; ctx.fill();
     ctx.strokeStyle = GLOBE.rim; ctx.lineWidth = 1; ctx.stroke();
   }

@@ -18,14 +18,15 @@ export const HEAT_COLORS = ['#ffe680', '#ffcc33', '#ffa630', '#f4622a', '#d42a2a
 export const SMALL_COUNTRY_KM2 = 20000;
 
 export const GLOBE = {
-  land: '#a9b5c2',
-  found: '#1fb57f',
-  borders: 'rgba(255,255,255,.85)',
-  graticule: 'rgba(255,255,255,.55)',
-  highlight: '#14213d',
-  sea: ['#e3f2fb', '#b2d6ee', '#7fb0d6'],
-  glow: 'rgba(120,170,230,',
-  rim: 'rgba(60,100,150,.45)',
+  land: '#8e8984',
+  found: '#2a9d6f',
+  borders: 'rgba(255,255,255,.9)',
+  graticule: 'rgba(150,80,50,.13)',
+  highlight: '#3d1f14',
+  sea: ['#fffaf6', '#fde6d5', '#f2c19e'],
+  glow: 'rgba(255,255,255,',
+  rim: 'rgba(150,80,50,.35)',
+  shade: 'rgba(140,60,30,.22)',   // darker edge that makes it look round
   startRotation: [-12, -28, 0],
   spinSpeed: 0.008,          // degrees per millisecond while idle-spinning
   minZoom: 0.7,
@@ -35,7 +36,7 @@ export const GLOBE = {
 };
 
 // "Name them all" colours: named countries, missed ones (after giving up) and the "show missing" dots.
-export const ALL_MODE = { found: '#1fb57f', missed: '#e4572e', dot: '#e4572e' };
+export const ALL_MODE = { found: '#2a9d6f', missed: '#d9481c', dot: '#d9481c' };
 
 // Header colour of each continent column in "Name them all".
 export const CONTINENT_COLORS = {

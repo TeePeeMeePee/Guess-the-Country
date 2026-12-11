@@ -1,4 +1,4 @@
-// Entry point: loads the map, creates the globe, the input and the two game modes,
+// Entry point: loads the map, creates the globe, the input and the game modes,
 // and switches between the modes.
 //
 // A game mode (find-mode.js, all-mode.js) is an object with activate()/deactivate(), what to
@@ -8,7 +8,7 @@ import { DATA_URL_DETAILED, DATA_URL_LIGHT } from './config.js';
 import { buildCountries, attachLightFeatures, mergeParts, buildLookup } from './countries.js';
 import { Globe } from './globe.js';
 import { createInput } from './input.js';
-import { createFindMode } from './find-mode.js';
+import { createFindModes } from './find-mode.js';
 import { createAllMode } from './all-mode.js';
 import { $, setLoading, showTip } from './ui.js';
 import { loadMode, saveMode } from './storage.js';
@@ -35,7 +35,7 @@ function switchMode(id) {
   for (const tab of document.querySelectorAll('[data-mode]')) tab.setAttribute('aria-selected', String(tab.dataset.mode === id));
   $('modeIntro').textContent = current.intro;
   document.body.dataset.mode = id;
-  saveMode(id);
+  if (id !== 'online') saveMode(id);   // reopen the last solo mode next time
   current.activate();
   globe.requestDraw();
 }
@@ -72,8 +72,7 @@ async function init() {
     input.setData(countries, buildLookup(countries));
 
     modes = {
-      // While playing online, the other mode is locked.
-      find: createFindMode({ countries, neighbours, globe, input, onOnlineChange: busy => { $('tabAll').disabled = busy; } }),
+      ...createFindModes({ countries, neighbours, globe, input }),   // find + online
       all: createAllMode({ countries, globe, input })
     };
     setLoading(null);
@@ -83,9 +82,9 @@ async function init() {
     const invite = /^#join-([A-Za-z0-9]{5})$/.exec(location.hash);
     if (invite) {
       history.replaceState(null, '', location.pathname + location.search);
-      switchMode('find');
-      modes.find.openInvite(invite[1]);
-    } else switchMode(modes[loadMode()] ? loadMode() : 'find');
+      switchMode('online');
+      modes.online.openInvite(invite[1]);
+    } else switchMode(['find', 'all'].includes(loadMode()) ? loadMode() : 'find');
   } catch (err) {
     console.error(err);
     setLoading('The world map could not load. Check your connection and reload the page.');

@@ -1,4 +1,4 @@
-// The "Play a friend online" box at the top of the panel (Find the country mode).
+// The online box at the top of the panel ("Play a friend online" mode): set up, wait, match.
 import { cleanCode, CODE_LENGTH } from './multiplayer.js';
 import { $, formatKm } from './ui.js';
 import { RULES } from './versus.js';
@@ -11,25 +11,21 @@ const VIEWS = ['setup', 'busy', 'wait', 'live'];
  * @param {(name: string, rule: 'race'|'fewest') => void} h.onHost
  * @param {(code: string, name: string) => void} h.onJoin
  * @param {() => void} h.onLeave                 cancel waiting or leave a match
- * @param {(text: string, kind: string) => void} h.onNotice   message for the main message line
  */
 export function createVersusUI(h) {
   const box = $('vs'), nameInput = $('vsName'), codeInput = $('vsCode');
   nameInput.value = loadPlayerName();
-  let view = 'menu', hidden = false, inviteLink = '', lastProgress = null;
+  let view = 'setup', hidden = true, inviteLink = '', lastProgress = null;
 
   const name = () => { const n = nameInput.value.trim().slice(0, 20); savePlayerName(n); return n || 'Player'; };
   const status = (text, kind = '') => { const s = $('vsStatus'); s.textContent = text; s.className = 'msg ' + kind; };
   function show(v) {
     view = v;
-    document.body.dataset.vs = v;   // CSS hides the solo game while setting up a match
-    box.hidden = hidden || v === 'menu';
+    document.body.dataset.vs = v;   // CSS hides the game itself until the match starts
+    box.hidden = hidden;
     for (const x of VIEWS) $('vs-' + x).hidden = x !== v;
-    $('vsOpen').hidden = v !== 'menu';
   }
 
-  $('vsOpen').onclick = () => { show('setup'); status(''); nameInput.focus(); };
-  $('vsBack').onclick = () => show('menu');
   const rule = () => (document.querySelector('input[name=vsRule]:checked') || {}).value || 'race';
   $('vsHost').onclick = () => { status(''); h.onHost(name(), rule()); };
   codeInput.addEventListener('input', () => { codeInput.value = cleanCode(codeInput.value); });
@@ -47,14 +43,14 @@ export function createVersusUI(h) {
 
   const api = {
     /** Hide the whole box (other game mode) or bring it back. */
-    setHidden(value) { hidden = value; show(view); },
+    setHidden(value) { hidden = value; show(view); if (!value && view === 'setup') nameInput.focus(); },
 
     /** Open the join form with a code from an invite link. */
     prefillCode(code) { codeInput.value = cleanCode(code); show('setup'); status('You were invited to a match. Enter your name and press Join.', 'good'); },
 
-    /** Reflects the match state from versus.js (null = not online). */
+    /** Reflects the match state from versus.js (null = not connected: the setup form). */
     setState(s) {
-      if (!s) { show('menu'); return; }
+      if (!s) { show('setup'); return; }
       if (s.phase === 'connecting') { show('busy'); return; }
       if (s.phase === 'waiting') {
         inviteLink = `${location.origin}${location.pathname}#join-${s.code}`;
@@ -81,9 +77,9 @@ export function createVersusUI(h) {
         : `${opponent}: ${n}, closest ${p.neighbour ? 'is a neighbour' : formatKm(p.bestKm)}`;
     },
 
-    /** Back to "not online", with an optional notice (e.g. "Ana left the match."). */
-    showMenu(text, kind) { show('menu'); if (text) h.onNotice(text, kind); }
+    /** Back to the setup form, with an optional notice (e.g. "Ana left the match."). */
+    showSetup(text = '', kind = '') { show('setup'); status(text, kind); }
   };
-  show('menu');
+  show('setup');
   return api;
 }

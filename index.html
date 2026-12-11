@@ -5,26 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Guess the Country</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&family=Unbounded:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..900,0..100,0..1;1,9..144,400..900,0..100,0..1&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body data-mode="find">
 
 <header class="top">
-  <div class="intro">
-    <h1>Guess the Country</h1>
-    <p id="modeIntro">Loading…</p>
-  </div>
-  <div class="stats" id="stats" aria-label="Your statistics"></div>
+  <nav class="bar" aria-label="Game mode">
+    <h1 class="brand">Guess the Country</h1>
+    <div class="nav">
+      <div class="tabs" id="modeTabs" role="tablist">
+        <button type="button" role="tab" id="tabFind" data-mode="find" aria-selected="true" disabled>Find the country</button>
+        <button type="button" role="tab" id="tabAll" data-mode="all" aria-selected="false" disabled>Name them all</button>
+        <button type="button" role="tab" id="tabOnline" data-mode="online" aria-selected="false" disabled>Play a friend online</button>
+      </div>
+    </div>
+  </nav>
 </header>
-
-<nav class="modes" aria-label="Game mode">
-  <div class="tabs" id="modeTabs" role="tablist">
-    <button type="button" role="tab" id="tabFind" data-mode="find" aria-selected="true" disabled>Find the country</button>
-    <button type="button" role="tab" id="tabAll" data-mode="all" aria-selected="false" disabled title="Not available during an online match">Name them all</button>
-  </div>
-  <p class="hint">Drag to spin the globe · scroll or pinch to zoom</p>
-</nav>
 
 <main class="game">
   <!-- The globe -->
@@ -36,24 +33,31 @@
     <div class="zoom"><button type="button" id="zIn" aria-label="Zoom in">+</button><button type="button" id="zOut" aria-label="Zoom out">−</button></div>
   </section>
 
+  <div class="side">
+  <!-- Small info and statistics block -->
+  <section class="info" aria-label="About this mode">
+    <p class="tagline" id="modeIntro">Loading…</p>
+    <div class="stats" id="stats" aria-label="Your statistics"></div>
+    <p class="hint">Drag to spin the globe · scroll or pinch to zoom</p>
+  </section>
+
   <aside class="panel">
-    <!-- Online match (Find the country only) -->
+    <!-- Online match (Play a friend online) -->
     <section class="vs" id="vs" aria-label="Play a friend online" hidden>
       <div id="vs-setup" hidden>
         <h2>Play a friend online</h2>
         <p class="muted">You both get the same secret country and guess on your own globe.</p>
         <label class="field">Your name <input id="vsName" type="text" maxlength="20" placeholder="Player" autocomplete="nickname"></label>
         <fieldset class="rules">
-          <legend>Gamemode</legend>
+          <legend>Who wins a round? <span class="muted">(when you create the game)</span></legend>
           <label class="toggle"><input type="radio" name="vsRule" value="race" checked> First to find it</label>
-          <label class="toggle"><input type="radio" name="vsRule" value="fewest"> Fewest guesses</label>
+          <label class="toggle"><input type="radio" name="vsRule" value="fewest"> <span>Fewest guesses <span class="muted">(same number: fastest wins)</span></span></label>
         </fieldset>
         <button type="button" class="btn primary wide" id="vsHost">Create a game</button>
         <form class="vs-join" id="vsJoinForm" autocomplete="off">
           <label class="field">Or join with a code <input id="vsCode" type="text" maxlength="5" placeholder="ABCDE" autocapitalize="characters" spellcheck="false"></label>
           <button type="submit" class="btn">Join</button>
         </form>
-        <button type="button" class="link" id="vsBack">Back to solo</button>
       </div>
       <div id="vs-busy" hidden>
         <p>Connecting…</p>
@@ -79,7 +83,7 @@
     <div class="all-score" id="all-score">
       <div class="score"><strong class="big" id="allCount">0</strong><span>of <span id="allTotal">196</span> countries</span></div>
       <div class="timer big" id="allTimer" aria-label="Time">0:00</div>
-      <div class="bar" aria-hidden="true"><i id="allBar"></i></div>
+      <div class="progress" aria-hidden="true"><i id="allBar"></i></div>
     </div>
 
     <!-- The input, shared by both modes -->
@@ -111,7 +115,6 @@
         <div class="actions">
           <button type="button" class="btn" id="giveUp" disabled>Give up</button>
           <button type="button" class="btn" id="newGame">New game</button>
-          <button type="button" class="btn ghost" id="vsOpen">Play a friend online</button>
         </div>
         <label class="toggle" id="smallLabel"><input type="checkbox" id="small" checked> Small countries can be the secret country</label>
       </div>
@@ -134,6 +137,7 @@
       </div>
     </div>
   </aside>
+  </div>
 </main>
 
 <!-- "Name them all": every continent with the countries named so far, alphabetically -->
