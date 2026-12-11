@@ -55,7 +55,7 @@ export function createVersusUI(h) {
       if (s.phase === 'waiting') {
         inviteLink = `${location.origin}${location.pathname}#join-${s.code}`;
         $('vsCodeShow').textContent = s.code;
-        $('vsWaitRule').textContent = `Rule: ${RULES[s.rule].toLowerCase()} wins.`;
+        $('vsWaitRule').textContent = `Gamemode: ${RULES[s.rule]}`;
         show('wait'); status('');
         return;
       }

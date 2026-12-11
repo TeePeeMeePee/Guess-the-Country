@@ -19,11 +19,11 @@ const globe = new Globe($('globe'), {
   getMarks: () => (current ? current.marks() : []),
   getHighlight: () => (current ? current.highlight() : null),
   getDots: () => (current ? current.dots() : []),
-  showBorders: () => DIFFICULTY[difficulty].borders,
+  showBorders: () => (current && current.usesDifficulty === false) || DIFFICULTY[difficulty].borders,
   onPoint: (index, x, y) => showTip(index == null || !current ? null : current.tooltip(index), x, y)
 });
 
-const input = createInput({ getMode: () => current, showSuggestions: () => DIFFICULTY[difficulty].suggestions });
+const input = createInput({ getMode: () => current, showSuggestions: () => !(current && current.usesDifficulty === false) && DIFFICULTY[difficulty].suggestions });
 input.setEnabled(false);
 
 // ---------- difficulty ----------
@@ -57,7 +57,9 @@ function switchMode(id) {
   if (!modes[id] || current === modes[id]) return;
   if (current) current.deactivate();
   current = modes[id];
-  $(current.foot).prepend($('levelBox'));   // difficulty goes with the mode's New game / Restart buttons
+  // Difficulty goes with the mode's New game buttons; modes without levels (Name them all) hide it.
+  if (current.foot) $(current.foot).prepend($('levelBox'));
+  $('levelBox').hidden = !current.foot;
   for (const tab of document.querySelectorAll('[data-mode]')) tab.setAttribute('aria-selected', String(tab.dataset.mode === id));
   $('modeIntro').textContent = current.intro;
   document.body.dataset.mode = id;

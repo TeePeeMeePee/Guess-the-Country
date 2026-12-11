@@ -105,8 +105,9 @@ export function createAllMode({ countries, globe, input, onChange = () => {} }) 
   // ---------- the mode object used by main.js and input.js ----------
   return {
     id: 'all',
-    foot: 'allFoot',
-    levelLocked: () => game.status === 'playing',   // choose before your first letter, or after the run
+    // No difficulty levels here: never suggestions (they would give the answers away), always borders.
+    usesDifficulty: false,
+    levelLocked: () => false,
     autoAccept: true,    // type as fast as you can, no Enter needed
     intro: `Name all ${game.total} countries of the world. Every country you name lights up on the globe and in the lists below.`,
 
@@ -159,7 +160,6 @@ export function createAllMode({ countries, globe, input, onChange = () => {} }) 
       else if (!game.isInQuiz(index)) message(`${c.name} is a territory, not a sovereign country, so it doesn't count.`, viaEnter ? 'err' : '');
     },
     unknown: text => message(`“${text}” is not a country I know. Check the spelling.`, 'err'),
-    // Suggestions (Easy) only show countries that still count.
     excluded: () => new Set(countries.filter(c => !game.canAccept(c.index)).map(c => c.index)),
     typing() {
       if (game.status === 'ready') { game.begin(); startClock(); render(); }

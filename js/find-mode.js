@@ -222,7 +222,7 @@ export function createFindModes({ countries, neighbours, globe, input, onChange 
     id: 'online',
     foot: 'vsLevelSlot',   // pick your level in the setup form, before the match
     levelLocked: () => versus.inRound,
-    intro: 'Play against a friend on their own device. You both get the same secret country; the rule you pick decides who wins each round.',
+    intro: 'Play against a friend on their own device. You both get the same secret country; the gamemode you pick decides who wins each round.',
     activate() {
       showScreen(true);
       versusUI.setHidden(false);

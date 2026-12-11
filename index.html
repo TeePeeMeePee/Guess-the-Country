@@ -38,7 +38,6 @@
   <section class="info" aria-label="About this mode">
     <p class="tagline" id="modeIntro">Loading…</p>
     <div class="stats" id="stats" aria-label="Your statistics"></div>
-    <p class="hint">Drag to spin the globe · scroll or pinch to zoom</p>
   </section>
 
   <aside class="panel">
@@ -46,13 +45,12 @@
     <section class="vs" id="vs" aria-label="Play a friend online" hidden>
       <div id="vs-setup" hidden>
         <h2>Play a friend online</h2>
-        <p class="muted">You both get the same secret country and guess on your own globe.</p>
         <div class="level-slot" id="vsLevelSlot"></div>
         <label class="field">Your name <input id="vsName" type="text" maxlength="20" placeholder="Player" autocomplete="nickname"></label>
         <fieldset class="rules">
-          <legend>Who wins a round? <span class="muted">(when you create the game)</span></legend>
+          <legend>Gamemode</legend>
           <label class="toggle"><input type="radio" name="vsRule" value="race" checked> First to find it</label>
-          <label class="toggle"><input type="radio" name="vsRule" value="fewest"> <span>Fewest guesses <span class="muted">(same number: fastest wins)</span></span></label>
+          <label class="toggle"><input type="radio" name="vsRule" value="fewest"> <span>Fewest guesses</span></label>
         </fieldset>
         <button type="button" class="btn primary wide" id="vsHost">Create a game</button>
         <form class="vs-join" id="vsJoinForm" autocomplete="off">
@@ -139,7 +137,7 @@
       </div>
       <h2 class="sub">By continent</h2>
       <ul class="cont-progress" id="contProgress"></ul>
-      <div class="foot" id="allFoot">
+      <div class="foot">
         <div class="actions">
           <button type="button" class="btn" id="allGiveUp" disabled>Give up</button>
           <button type="button" class="btn" id="allRestart">Restart</button>

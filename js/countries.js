@@ -22,7 +22,6 @@ const regionName = (dn, code) => { try { return dn ? dn.of(code) : undefined; } 
  * @typedef {Object} Country
  * @property {number} index      position in the map's feature list
  * @property {Object} feature    detailed GeoJSON feature
- * @property {Object} [light]    light GeoJSON feature (may be missing for small countries)
  * @property {string} name       display name
  * @property {string|null} code  ISO 3166 alpha-2 code
  * @property {string[]} keys     normalized names and aliases; keys[0] is the display name
@@ -32,6 +31,8 @@ const regionName = (dn, code) => { try { return dn ? dn.of(code) : undefined; } 
  * @property {[number, number]} anchor  [lon, lat] to centre the globe on
  * @property {Object} shape      unit vectors used for distances (see geo.js)
  * @property {number} [partOf]   index of the country this area belongs to (Greenland -> Denmark)
+ * @property {number[]} [parts]  indexes of the areas that belong to this country
+ * @property {Object} [light]    light GeoJSON feature (may be missing for small countries)
  */
 
 /** Builds Country objects from the detailed map features. */
@@ -71,7 +72,7 @@ export function attachLightFeatures(countries, lightFeatures) {
   for (const c of countries) c.light = byName.get(c.feature.properties.name);
 }
 
-const joinShapes = (a, b) => ({
+export const joinShapes = (a, b) => ({
   ...a, geometry: { type: 'MultiPolygon', coordinates: [...polygonsOf(a), ...polygonsOf(b)] }
 });
 
@@ -87,6 +88,7 @@ export function mergeParts(countries, neighbours) {
     if (!owner || owner === part) continue;
     owner.feature = joinShapes(owner.feature, part.feature);
     if (owner.light || part.light) owner.light = joinShapes(owner.light || owner.feature, part.light || part.feature);
+    (owner.parts = owner.parts || []).push(part.index);
     owner.shape = toUnitVectors(owner.feature);
     owner.areaKm2 += part.areaKm2;   // anchor stays on the main country
     part.partOf = owner.index;

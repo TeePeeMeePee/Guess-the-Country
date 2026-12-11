@@ -130,7 +130,8 @@ button:disabled{cursor:not-allowed;opacity:.45}
 .list .empty{color:var(--muted);padding:4px 2px}
 
 /* Online match */
-.vs{padding:16px;border-radius:var(--radius);background:var(--field);display:flex;flex-direction:column;gap:12px}
+.vs{display:flex;flex-direction:column;gap:12px}
+#vs-live{padding-bottom:14px;border-bottom:1px solid var(--line)}
 .vs > div{display:flex;flex-direction:column;gap:12px;align-items:flex-start}
 .vs h2{font-size:18px}
 .rules{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;width:100%}
