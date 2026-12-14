@@ -205,7 +205,7 @@ export function createFindModes({ countries, neighbours, globe, input, onChange 
     foot: 'findFoot',
     // Difficulty can be changed before the first guess and after the game, not in between.
     levelLocked: () => game.status === 'playing' && game.guesses.length > 0,
-    intro: 'A secret country has been picked. Type a country and watch its colour: the redder, the closer you are.',
+    intro: 'A secret country has been picked. Type a country and look at its colour. The redder, the closer you are.',
     activate() {
       showScreen(true);
       input.configure({ label: 'Which country is it?', button: true });

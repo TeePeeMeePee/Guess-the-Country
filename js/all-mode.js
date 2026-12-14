@@ -82,7 +82,7 @@ export function createAllMode({ countries, globe, input, onChange = () => {} }) 
     input.setEnabled(true);
     input.focus();
     stopClock();
-    message(`Type the name of any country. The clock starts with your first letter. No need to press Enter.`);
+    message('');
     render();
     globe.startSpin();
   }
@@ -109,7 +109,7 @@ export function createAllMode({ countries, globe, input, onChange = () => {} }) 
     usesDifficulty: false,
     levelLocked: () => false,
     autoAccept: true,    // type as fast as you can, no Enter needed
-    intro: `Name all ${game.total} countries of the world. Every country you name lights up on the globe and in the lists below.`,
+    intro: `Name all ${game.total} countries of the world. Look at the list below for more information.`,
 
     activate() {
       active = true;
@@ -122,7 +122,7 @@ export function createAllMode({ countries, globe, input, onChange = () => {} }) 
       input.focus();
       game.resume();
       if (game.status === 'playing') { startClock(); message(''); }
-      else { tick(); message(`Type the name of any country. The clock starts with your first letter. No need to press Enter.`); }
+      else { tick(); message(''); }
       render();
     },
     deactivate() {
